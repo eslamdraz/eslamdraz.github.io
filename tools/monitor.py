@@ -32,11 +32,14 @@ def fetch(url, timeout=25):
 
 
 def alert_via_watchdog(text):
+    """POST /alert على وركر draz-watchdog — بيرجّع نتيجة الإرسال الحقيقية وmessage_id."""
     if not WATCHDOG_ALERT_URL or not WATCHDOG_ALERT_KEY:
         return False
-    body = json.dumps({'key': WATCHDOG_ALERT_KEY, 'text': text[:1500]}).encode()
+    body = json.dumps({'text': text[:1500]}).encode()
     req = urllib.request.Request(WATCHDOG_ALERT_URL, data=body,
-                                 headers={'content-type': 'application/json', 'User-Agent': 'DRAZ-monitor/1.0'})
+                                 headers={'content-type': 'application/json',
+                                          'x-jobs-token': WATCHDOG_ALERT_KEY,
+                                          'User-Agent': 'DRAZ-monitor/1.0'})
     try:
         with urllib.request.urlopen(req, timeout=25) as r:
             d = json.loads(r.read().decode('utf-8', 'replace') or '{}')
