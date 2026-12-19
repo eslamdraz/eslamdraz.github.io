@@ -89,6 +89,11 @@ def telegram(text):
 
 def main():
     now = datetime.datetime.now(datetime.timezone.utc)
+    # تشغيل يدوي من GitHub = رسالة اختبار، عشان نتأكد إن القناة شغالة فعلًا
+    if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
+        test = ('[اختبار مراقبة] رسالة تجربة من الفحص الخارجي لموقع دراز — مش عطل حقيقي. '
+                'لو وصلتك، يبقى قناة التنبيهات شغالة. ' + now.strftime('%Y-%m-%d %H:%M UTC'))
+        print('test alert sent:', telegram(test))
     problems, ok_list = [], []
     for name, url, want, marker in CHECKS:
         try:
