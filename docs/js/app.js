@@ -1420,7 +1420,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
          بنستنى الودجت نفسه ٦ ثواني من غير تصفير. ولو ما جاش، السيرفر بيقبل الطلب
          وبيعلّمه «محتاج مراجعة» — مفيش عميل بيضيع. */
       let tsTok = tsToken();
-      if (!tsTok) { progress('بنأكد إنك مش روبوت…'); tsTok = await tsWait(6000); }
+      if (!tsTok && !window.__DRAZ_MIRROR) { progress('بنأكد إنك مش روبوت…'); tsTok = await tsWait(6000); }
       progress('بنبعت الطلب للسيرفر…');
       let res = await submitOrder(meta, lines, tsTok, (n, of) => progress('النت قطع — بنعيد المحاولة (' + n + '/' + of + ')…'));
       if (res.status === 403) {

@@ -164,7 +164,8 @@ def patch_app_js():
     m1 = "const ORDER_API = '/api/order';"
     m2 = "  function orderTry(body, ms) {\n    const ctrl = new AbortController();"
     m3 = "        showErr((res.body && res.body.error) || 'مقدرناش نسجل الطلب. جرب تاني أو ابعت على واتساب.');"
-    for m in (m1, m2, m3):
+    m4 = "      if (!tsTok) { progress('بنأكد إنك مش روبوت…'); tsTok = await tsWait(6000); }"
+    for m in (m1, m2, m3, m4):
         if m not in s:
             raise SystemExit('كود الطلب اتغيّر — مراجعة يدوية مطلوبة قبل النشر')
     s = s.replace(m1, "/* MIRROR: النسخة الاحتياطية — مفيش سيرفر، الطلب بيروح واتساب على طول */\n  window.__DRAZ_MIRROR = true;\n  " + m1, 1)
@@ -179,6 +180,8 @@ def patch_app_js():
           return;
         }
         showErr((res.body && res.body.error) || 'مقدرناش نسجل الطلب. جرب تاني أو ابعت على واتساب.');""", 1)
+    # في النسخة الاحتياطية مفيش Turnstile — منستناش ٦ ثواني على توكن مش جاي
+    s = s.replace(m4, "      if (!tsTok && !window.__DRAZ_MIRROR) { progress('بنأكد إنك مش روبوت…'); tsTok = await tsWait(6000); }", 1)
     open(p, 'w', encoding='utf-8').write(s)
     return 'patched'
 
