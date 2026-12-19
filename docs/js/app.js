@@ -173,12 +173,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
      الودجت بتحمّل مع الصفحة مش عند الضغط، فالتوكن بيكون جاهز والعميل بيكمّل
      بياناته. عند الإرسال بنستنى ٦ ثواني بالكتير لو لسه مش جاهز، وبعدها بنبعت
      من غير توكن والسيرفر هو اللي يقرر — ما بنحبسش عميل حقيقي على نت بطيء. */
-  /* الودجت بتركّب من /js/turnstile.js (مكان واحد لكل الصفحات) — هنا بنقرا
-     التوكن بس. ممنوع أي تحميل سكربت أو render من الصفحة دي. */
-  let tsWidget = null, tsLoading = false;
-  function tsReady() { return !!(window.DRAZ_TS && window.DRAZ_TS.token); }
-  function tsMount() { try { if (window.DRAZ_TS) window.DRAZ_TS.ensure(); } catch (e) {} }
-  function tsToken() { try { return tsReady() ? (window.DRAZ_TS.token() || '') : ''; } catch (e) { return ''; } }
+  /* الودجت بتركّب من /js/turnstile.js?v=a8724578'') : ''; } catch (e) { return ''; } }
   async function tsWait(ms) { try { return tsReady() ? (await window.DRAZ_TS.wait(ms || 6000)) : ''; } catch (e) { return ''; } }
   function tsReset() { try { if (tsReady()) window.DRAZ_TS.reset(); } catch (e) {} }
   async function tsFresh(ms) { try { return tsReady() ? (await window.DRAZ_TS.fresh(ms || 6000)) : ''; } catch (e) { return ''; } }
