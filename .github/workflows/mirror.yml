@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -24,10 +26,12 @@ jobs:
         run: |
           git config user.name "draz-mirror-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -A docs
-          if ! git diff --cached --quiet; then
-            git commit -m "mirror: $(date -u +%FT%TZ)"
-            git push
-          else
-            echo "no changes"
-          fi
+          for i in 1 2 3 4 5; do
+            git add -A docs
+            if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+            git commit -m "mirror: $(date -u +%FT%TZ)" || true
+            git pull --rebase --autostash origin main || true
+            if git push; then echo "pushed"; exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "push failed after retries"; exit 1
