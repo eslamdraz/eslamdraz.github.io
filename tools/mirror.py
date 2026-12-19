@@ -6,7 +6,7 @@
 وبتخلي زر «أرسل الطلب» يفتح واتساب بالملخص (مفيش سيرفر في النسخة دي).
 لو الموقع الحي مش رادّ أو السحب ناقص، السكربت بيفشل وما بيلمسش النسخة الشغالة.
 """
-import json, os, re, shutil, sys, urllib.request, urllib.parse, datetime
+import hashlib, json, os, re, shutil, sys, urllib.request, urllib.parse, datetime
 
 BASE = os.environ.get('MIRROR_SOURCE', 'https://drazfortrade.com').rstrip('/')
 OUT = os.environ.get('MIRROR_OUT', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs'))
@@ -153,6 +153,27 @@ def fetch_apis():
     return got
 
 
+def fingerprint():
+    """بصمة صغيرة للمصدر: الصفحة الرئيسية + توقيع الأسعار + آخر تعديل في الـsitemap.
+    لو ما اتغيرتش، النسخة الاحتياطية لسه مطابقة ومحتاجة سحب كامل."""
+    h = hashlib.sha256()
+    try:
+        _, home, _ = get(BASE + '/')
+        h.update(hashlib.sha256(home).digest())
+        _, pr, _ = get(BASE + '/api/prices')
+        sig = ''
+        try:
+            sig = str((json.loads(pr.decode('utf-8')) or {}).get('sig') or '')
+        except Exception:
+            sig = hashlib.sha256(pr).hexdigest()
+        h.update(sig.encode())
+        _, sm, _ = get(BASE + '/sitemap.xml')
+        h.update(hashlib.sha256(sm).digest())
+    except Exception:
+        return None
+    return h.hexdigest()[:32]
+
+
 def patch_app_js():
     """زر الإرسال يروح واتساب بدل /api/order (مفيش سيرفر في النسخة دي)."""
     p = os.path.join(OUT, 'js', 'app.js')
@@ -189,6 +210,16 @@ def patch_app_js():
 def main():
     global OUT
     real_out = OUT
+    prev = {}
+    try:
+        prev = json.load(open(os.path.join(real_out, 'mirror-status.json'), encoding='utf-8'))
+    except Exception:
+        prev = {}
+    fp = fingerprint()
+    if fp and prev.get('source_fingerprint') == fp and os.path.exists(os.path.join(real_out, 'index.html')):
+        print(json.dumps({'ok': True, 'skipped': 'unchanged', 'source_fingerprint': fp,
+                          'mirrored_at': prev.get('mirrored_at')}, ensure_ascii=False))
+        return
     tmp = OUT + '.new'
     if os.path.isdir(tmp):
         shutil.rmtree(tmp)
@@ -229,6 +260,7 @@ def main():
         'source': BASE, 'pages': stats['pages'], 'assets': stats['assets'],
         'price_items': n_items, 'mb': round(stats['bytes'] / 1048576, 2),
         'failed_refs': len(stats['failed']),
+        'source_fingerprint': fp or '',
     }
     open(os.path.join(OUT, 'mirror-status.json'), 'w').write(json.dumps(status, ensure_ascii=False, indent=1))
 
