@@ -98,7 +98,10 @@
       if (!el) {
         el = document.createElement('div');
         el.id = 'draz-analytics-selfcheck';
-        el.style.display = 'none';
+        /* على الستيجننج بس: شريط صغير ظاهر عشان نقدر نقراه بالعين وأدوات القراءة */
+        el.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:2147483647;' +
+          'background:#ffe97a;color:#000;font:11px/1.4 monospace;padding:4px;' +
+          'direction:ltr;text-align:left;max-height:40vh;overflow:auto';
         document.body.appendChild(el);
       }
       el.textContent = JSON.stringify({

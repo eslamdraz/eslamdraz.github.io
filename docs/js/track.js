@@ -95,7 +95,7 @@
   }
 
   /* ---------- كارت الطلب الواحد ---------- */
-  function orderHtml(d) {
+  function orderHtml(d, order, phone) {
     var st = String(d.status || 'new');
     lastOrder = String(d.order || '');
     var rows = [];
@@ -164,19 +164,87 @@
       html += '<div class="track-card"><p class="track-big">طلب أصناف جاهزة</p><p>' + esc(READY[st] || READY.new) + '</p>';
       html += '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + wa('السلام عليكم، عايز أعدّل طلب رقم ' + d.order + '.') + '">عدّل الطلب على واتساب</a></div>';
     }
+    /* إلغاء أونلاين: في «جديد» و«متأكد» بس (نفس شرط السيرفر) */
+    if (st === 'new' || st === 'confirmed') {
+      html += '<div class="track-card" id="cancel-box"><p class="track-big">إلغاء الطلب</p>' +
+        '<p class="track-note" style="margin:0 0 10px;padding:0;border:0">لو غيّرت رأيك، تقدر تلغي الطلب دلوقتي من غير ما تكلم حد. بعد ما يبدأ التجهيز الإلغاء بيبقى على واتساب.</p>' +
+        '<label class="track-muted" for="cancel-reason">السبب (اختياري)</label>' +
+        '<input id="cancel-reason" maxlength="200" placeholder="مثال: غيّرت الكمية">' +
+        '<p><button type="button" class="btn" id="cancel-btn">إلغاء الطلب</button></p>' +
+        '<p class="track-error" id="cancel-msg" hidden></p></div>';
+    }
     return html;
   }
 
-  function showOrder(order) {
+  /* ١٩/١٢: رقم الطلب لوحده مايفتحش الحالة (نمط أمازون/نون) — لازم تأكيد
+     برقم الموبايل. الرد على أي رقم مش موجود وعلى الرقم الغلط واحد، فمحدش
+     يقدر يعرف إن رقم طلب معيّن موجود. */
+  function askPhone(order) {
+    out.hidden = false;
+    out.innerHTML = '<div class="track-card"><p class="track-big">أكّد رقمك</p>' +
+      '<p class="track-note" style="margin:0 0 12px;padding:0;border:0">' +
+      'عشان نعرض حالة الطلب <b dir="ltr">' + esc(order) + '</b>، اكتب رقم الموبايل اللي طلبت بيه (أو آخر ٤ أرقام).</p>' +
+      '<form id="track-phone-form" class="track-row">' +
+      '<input id="track-phone-in" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" aria-label="رقم الموبايل">' +
+      '<button type="submit" class="btn btn-primary">اعرض الحالة</button></form>' +
+      '<p class="track-muted" id="track-phone-err" hidden></p></div>';
+    var f = document.getElementById('track-phone-form');
+    var inp = document.getElementById('track-phone-in');
+    var err = document.getElementById('track-phone-err');
+    if (f) f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = String(inp.value || '').replace(/\D/g, '');
+      if (v.length < 4) { err.hidden = false; err.textContent = 'اكتب آخر ٤ أرقام على الأقل.'; return; }
+      showOrder(order, v);
+    });
+    if (inp) inp.focus();
+  }
+
+  function showOrder(order, phone) {
     out.hidden = false;
     out.innerHTML = '<p class="track-muted">بنجيب حالة الطلب…</p>';
-    fetch('/api/order-status?order=' + encodeURIComponent(String(order || '').trim().toUpperCase()), { cache: 'no-store' })
+    var url = '/api/order-status?order=' + encodeURIComponent(String(order || '').trim().toUpperCase());
+    if (phone) url += '&phone=' + encodeURIComponent(String(phone).trim());
+    fetch(url, { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (d && d.need === 'phone') { askPhone(String(order || '').trim().toUpperCase()); return; }
         if (!d || !d.ok) { out.innerHTML = '<p class="track-error">' + esc((d && d.error) || 'رقم الطلب مش مظبوط') + '</p>'; return; }
-        out.innerHTML = orderHtml(d);
+        out.innerHTML = orderHtml(d, String(order || '').trim().toUpperCase(), phone || '');
+        bindCancel(String(order || '').trim().toUpperCase(), phone || '');
       })
       .catch(function () { out.innerHTML = '<p class="track-error">مش قادرين نجيب حالة الطلب دلوقتي. جرّب تاني أو كلّمنا على واتساب.</p>'; });
+  }
+
+  /* إلغاء الطلب من عند العميل — بيبعت رقم الطلب + نفس رقم الموبايل اللي فتح بيه الحالة */
+  function bindCancel(order, phone) {
+    var b = document.getElementById('cancel-btn');
+    if (!b) return;
+    var msg = document.getElementById('cancel-msg');
+    var reason = document.getElementById('cancel-reason');
+    b.addEventListener('click', function () {
+      if (b.disabled) return;
+      if (!window.confirm('متأكد إنك عايز تلغي الطلب ' + order + '؟')) return;
+      b.disabled = true;
+      b.textContent = 'بنلغي…';
+      fetch('/api/order-cancel', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ order: order, phone: phone, reason: String(reason && reason.value || '').trim() })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.ok) { showOrder(order, phone); return; }
+          b.disabled = false;
+          b.textContent = 'إلغاء الطلب';
+          if (msg) { msg.hidden = false; msg.textContent = (d && d.error) || 'مقدرناش نلغي الطلب دلوقتي.'; }
+        })
+        .catch(function () {
+          b.disabled = false;
+          b.textContent = 'إلغاء الطلب';
+          if (msg) { msg.hidden = false; msg.textContent = 'مش قادرين نوصل للسيرفر. جرّب تاني أو كلّمنا على واتساب.'; }
+        });
+    });
   }
 
   /* ---------- قايمة طلبات رقم الموبايل ---------- */
@@ -296,7 +364,7 @@
     var q = new URLSearchParams(location.search);
     var qo = q.get('order');
     var qp = q.get('phone');
-    if (qo) { input.value = qo.toUpperCase(); showOrder(qo); }
+    if (qo) { input.value = qo.toUpperCase(); showOrder(qo, q.get('phone') || ''); }
     else if (qp) { setMode('phone'); phoneInput.value = qp; showPhone(qp); }
   } catch (e) {}
 })();

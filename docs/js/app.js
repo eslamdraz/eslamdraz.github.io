@@ -524,7 +524,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         <a class="cpline-img" aria-label="شوف تفاصيل ${esc(i.n)}" href="/p/${esc(i.s)}/${i.v !== undefined ? '?vi=' + i.v + '&ui=' + (i.u || 0) : ''}">${thumb(i, 84)}</a>
         <div class="cpline-body">
           <a class="cpline-name" href="/p/${esc(i.s)}/${i.v !== undefined ? '?vi=' + i.v + '&ui=' + (i.u || 0) : ''}">${esc(i.n)}</a>
-          <small class="cpline-meta">${esc(i.vn || '')}${i.vn ? ' · ' : ''}${esc(i.un)} · ${pricePair(i, 1)} جنيه لل${esc(i.un)}</small>
+          <small class="cpline-meta">${esc(i.vn || '')}${i.vn ? ' · ' : ''}${esc(i.ul || i.un)} · ${pricePair(i, 1)} جنيه لل${esc(i.ul || i.un)}</small>
           <div class="cpline-actions">
             <div class="line-qty">
               <button type="button" data-cq="${esc(keyOf(i))}" data-d="1" aria-label="زود كمية ${esc(i.n)}">+</button>
@@ -595,7 +595,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
             <span class="line-price">${pricePair(i, i.q)} <small>جنيه</small></span>
             <button type="button" class="line-del" data-del="${esc(keyOf(i))}" aria-label="احذف ${esc(i.n)} من السلة">✕</button>
           </div>
-          <small>${esc(i.vn || '')}${i.vn ? ' · ' : ''}${esc(i.un)}</small>
+          <small>${esc(i.vn || '')}${i.vn ? ' · ' : ''}${esc(i.ul || i.un)}</small>
           <div class="line-qty">
             <button type="button" data-cq="${esc(keyOf(i))}" data-d="1" aria-label="زود">+</button>
             <span>${i.q}</span>
@@ -759,7 +759,13 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         : (String(subRaw) === '1'
           ? ('الوحدة: ' + o.unit)
           : (/^\d+$/.test(subRaw) ? subRaw + ' ' + (o.piece || 'قطعة') : subRaw));
-      unitLabel.textContent = '× ' + o.unit;
+      /* توضيح الوحدة على صفحة الصنف — نفس الأربعة اللي في _unitfactor.js.
+         الشيت بيبيعهم بالعمود والموقع بالكرتونة (20 عمود = كرتونة). */
+      const qcEl = document.querySelector('[data-quote-code]');
+      const pdpCode = qcEl ? String(qcEl.getAttribute('data-quote-code') || '') : '';
+      const UNIT_NOTE = { 'ITM-012': '20 عمود', 'ITM-016': '20 عمود', 'ITM-017': '20 عمود', 'ITM-018': '20 عمود' };
+      const uNote = UNIT_NOTE[pdpCode] || '';
+      unitLabel.textContent = '× ' + o.unit + (uNote ? ' (' + uNote + ')' : '');
       const sellEl = $('#pdp-sell');
       if (sellEl) {
         const un = o.unit, m = /^(?:شوال|شكارة)\s*(.*)$/.exec(un);
@@ -770,6 +776,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           : un === 'باكت' ? 'البيع بالباكت — السعر للباكت كامل.'
           : m ? ('البيع بالشكارة' + (m[1] ? ' (' + m[1] + ')' : '') + ' — السعر للشكارة كاملة.')
           : ('البيع بال' + un + ' — السعر لل' + un + ' ' + (/[ةه]$/.test(un) ? 'كاملة.' : 'كامل.'));
+        if (uNote) sellEl.textContent += ' الكرتونة فيها ' + uNote + '.';
       }
       totalEl.innerHTML = off
         ? `الإجمالي بعد الخصم: <b>${money2(effP * qty)} جنيه</b> <span class="sum-line-off">· الأساسي ${money2(listP * qty)} جنيه · وفّرت ${money2((listP - effP) * qty)} جنيه</span>`
@@ -880,7 +887,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         <div class="card-body">
           <span class="card-cat">${esc(it.c)}</span>
           <h3 class="card-title"><a href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${esc(it.n)}</a></h3>
-          ${flat ? `<div class="card-qty">الوحدة: ${esc(it.un)}${it.uq ? ' (' + esc(it.uq) + ')' : ''}</div>` : ''}
+          ${flat ? `<div class="card-qty">الوحدة: ${esc(it.ul || it.un)}${it.uq ? ' (' + esc(it.uq) + ')' : ''}</div>` : ''}
           <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${flat ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(flat ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : it.b)}</span></div>
           <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${(!flat && it.v > 1) ? 'اختار المقاس' : 'شوف التفاصيل'}</a><a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a>${((flat || it.v === 1) && !it.noCart) ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(flat ? {s: it.s, v: it.vi, u: it.ui, n: it.n, vn: it.vn || '', un: it.un, p: it.p, img: it.i} : {s: it.s, v: 0, u: 0, n: it.n, vn: it.vn || '', un: it.u, p: it.p, img: it.i}))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}</div>
         </div></article>`;
@@ -1135,7 +1142,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           ${thumb(i, 48)}
           <div>
             <div class="oi-name">${esc(i.n)}</div>
-            <div class="oi-meta">${esc(i.vn || '')}${i.vn ? ' · ' : ''}${i.q} ${esc(i.un)}</div>
+            <div class="oi-meta">${esc(i.vn || '')}${i.vn ? ' · ' : ''}${i.q} ${esc(i.ul || i.un)}</div>
             <div class="line-qty" style="margin-top:6px">
               <button type="button" data-cq="${esc(keyOf(i))}" data-d="-1" aria-label="قلل"${i.q <= minOf(i) ? ' disabled' : ''}>−</button>
               <span>${i.q}</span>
@@ -1147,7 +1154,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           </div>
         </div>`).join('');
       sumBox.innerHTML = cart.map(i =>
-        `<div class="summary-line"><span>${esc(i.n)}${i.vn ? ' — ' + esc(i.vn) : ''} × ${i.q} ${esc(i.un)}</span><b>${pricePair(i, i.q)}</b></div>`).join('');
+        `<div class="summary-line"><span>${esc(i.n)}${i.vn ? ' — ' + esc(i.vn) : ''} × ${i.q} ${esc(i.ul || i.un)}</span><b>${pricePair(i, i.q)}</b></div>`).join('');
       const showSave3 = savedAmount() > 0;
       totalEl.innerHTML = showSave3
         ? `<s class="price-was">${money2(gross())}</s><span class="price-off">${money2(total())}</span> <small class="unit">جنيه</small>`
@@ -1506,7 +1513,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       track('generate_lead', { item_id: order, item_name: 'order ' + order, value: total(), currency: 'EGP', quantity: count() });
       /* زرار «تابع طلبك» بعد التأكيد: بياخد رقم الاستلام */
       const dtrack = document.getElementById('done-track');
-      if (dtrack) dtrack.href = '/track/?order=' + encodeURIComponent(order);
+      if (dtrack) dtrack.href = '/track/?order=' + encodeURIComponent(order) + (meta.phone ? '&phone=' + encodeURIComponent(String(meta.phone).replace(/\D/g, '')) : '');
       const done = $('#order-done');
       if (done) {
         /* السطور والإجمالي هنا من رد السيرفر — ده السعر اللي اتسجل فعلاً في الطلب.
