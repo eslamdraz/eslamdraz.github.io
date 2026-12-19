@@ -20,6 +20,8 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WATCHDOG_ALERT_URL: ${{ secrets.WATCHDOG_ALERT_URL }}
+          WATCHDOG_ALERT_KEY: ${{ secrets.WATCHDOG_ALERT_KEY }}
         run: python3 tools/monitor.py
         continue-on-error: true
       - name: Save monitor state
