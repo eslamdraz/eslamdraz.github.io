@@ -1,0 +1,111 @@
+/* DRAZ FOR TRADE — analytics (GA4 + Meta Pixel). No deps.
+   Every event goes through drazTrack(name, params). Names are GA4 names;
+   the Meta equivalent is mapped in FB_MAP below.
+
+   التحميل مؤجّل: أكواد التتبع (gtag/fbq) وطوابيرها بتتعرّف فورًا زي الأول،
+   لكن ملفات الشبكة (gtag.js و fbevents.js — حوالي ٢٨٠ كيلو) مش بتتحمّل غير
+   بعد أول تفاعل حقيقي (لمس/ضغط/تمرير) أو بعد مؤقت احتياطي. أي حدث بيحصل قبل
+   كده بيتخزن في الطابور وبيتبعت لما الملفات تحمّل — فمفيش حدث بيضيع. */
+(() => {
+  'use strict';
+  const cfg = window.DRAZ_ANALYTICS_CONFIG || {};
+  const envMeta = document.querySelector('meta[name="draz-env"]');
+  const env = envMeta ? envMeta.getAttribute('content') : 'prod';
+  const debug = env === 'staging';
+  const log = [];
+
+  const hasGA = /^G-[A-Z0-9]{4,}$/i.test(cfg.ga4 || '');
+  const hasFB = /^\d{8,}$/.test(cfg.pixel || '');
+  const FB_MAP = {
+    view_item: 'ViewContent',
+    add_to_cart: 'AddToCart',
+    begin_checkout: 'InitiateCheckout',
+    generate_lead: 'Lead',
+    whatsapp_click: 'Contact'
+  };
+
+  /* ---------- الأكواد والطوابير: فورًا، من غير أي طلب شبكة ---------- */
+  if (hasGA) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', cfg.ga4, debug ? { debug_mode: true } : {});
+  }
+  if (hasFB) {
+    /* نفس تعريف السنابيت الرسمي، بس من غير إدخال ملف الشبكة */
+    (function (f, n) {
+      if (f.fbq) return;
+      n = f.fbq = function () {
+        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+      };
+      if (!f._fbq) f._fbq = n;
+      n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+    })(window);
+    window.fbq('init', cfg.pixel);
+    window.fbq('track', 'PageView');
+  }
+
+  /* ---------- ملفات الشبكة: بعد أول تفاعل أو مؤقت احتياطي ---------- */
+  const LOAD_AFTER_MS = 9000;
+  let tagsLoaded = false;
+  function loadTags() {
+    if (tagsLoaded) return;
+    tagsLoaded = true;
+    try {
+      if (hasGA) {
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.ga4);
+        document.head.appendChild(s);
+      }
+      if (hasFB) {
+        const t = document.createElement('script');
+        t.async = true;
+        t.src = 'https://connect.facebook.net/en_US/fbevents.js';
+        document.head.appendChild(t);
+      }
+    } catch (e) { /* التحليلات ما تكسرش الصفحة */ }
+  }
+  const TRIGGERS = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove'];
+  function onFirst() {
+    TRIGGERS.forEach(ev => window.removeEventListener(ev, onFirst, true));
+    loadTags();
+  }
+  TRIGGERS.forEach(ev => window.addEventListener(ev, onFirst, { passive: true, capture: true }));
+  /* احتياطي: لو العميل ما تفاعلش خالص، الصفحة بتتحسب برضه — بس بعد ما الصفحة
+     تخلص تحميل وتبقى فاضية من الشغل، عشان ملفات التتبع ما تزاحمش الرندر ولا
+     تزوّد وقت الحجب على المعالج. الأحداث اللي بتحصل قبل كده بتستنى في الطابور. */
+  function idleLoad() {
+    if ('requestIdleCallback' in window) requestIdleCallback(loadTags, { timeout: 4000 });
+    else setTimeout(loadTags, 1200);
+  }
+  if (document.readyState === 'complete') idleLoad();
+  else window.addEventListener('load', idleLoad, { once: true });
+  setTimeout(loadTags, LOAD_AFTER_MS);
+
+  function track(name, params) {
+    params = params || {};
+    const rec = { name, params, at: new Date().toISOString() };
+    log.push(rec);
+    try {
+      if (hasGA && window.gtag) {
+        const p = Object.assign({}, params);
+        if (debug) p.debug_mode = true;
+        window.gtag('event', name, p);
+      }
+      const fbName = FB_MAP[name];
+      if (hasFB && window.fbq && fbName) {
+        const p = { currency: params.currency || 'EGP' };
+        if (params.value != null) p.value = params.value;
+        if (params.item_id) p.content_ids = [String(params.item_id)];
+        if (params.item_name) p.content_name = params.item_name;
+        p.content_type = 'product';
+        if (params.quantity) p.num_items = params.quantity;
+        if (cfg.metaTestEventCode) window.fbq('track', fbName, p, { test_event_code: cfg.metaTestEventCode });
+        else window.fbq('track', fbName, p);
+      }
+    } catch (e) { /* never break the page for analytics */ }
+  }
+
+  window.drazAnalytics = { track, log, env, debug, loadTags, ready: { ga4: hasGA, pixel: hasFB } };
+})();

@@ -1,0 +1,23 @@
+{
+ "name": "DRAZ FOR TRADE — دراز للتجارة",
+ "short_name": "دراز",
+ "description": "مستلزمات تعبئة وتغليف",
+ "start_url": "/",
+ "display": "standalone",
+ "background_color": "#FAF8F4",
+ "theme_color": "#0A0A0A",
+ "lang": "ar",
+ "dir": "rtl",
+ "icons": [
+  {
+   "src": "/assets/favicon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/assets/favicon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

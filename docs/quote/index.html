@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>عرض سعر | دراز للتجارة</title>
+<meta name="description" content="اعرض سعر أصنافك من دراز للتجارة واحفظه PDF في لحظة، بالأسعار الحالية والتوصيل لكل محافظات مصر.">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">
+<link rel="canonical" href="https://drazfortrade.com/quote/">
+<link rel="stylesheet" href="/styles.css?v=c66d8e6f">
+<style>
+  .q-wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+  .q-head{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:2px solid #111;padding-bottom:14px}
+  .q-head img{width:110px;height:auto}
+  .q-title{font-size:26px;font-weight:700;margin:0}
+  .q-meta{margin-top:10px;font-size:14px;color:#5b5344;line-height:1.9}
+  .q-table{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
+  .q-table th,.q-table td{border-bottom:1px solid #e3ddd0;padding:10px 8px;text-align:right}
+  .q-table thead th{background:#f6f2e8;font-weight:700}
+  .q-total{margin-top:16px;display:flex;justify-content:space-between;font-size:19px;font-weight:700;border-top:2px solid #111;padding-top:12px}
+  .q-note{margin-top:18px;font-size:13px;line-height:1.9;color:#5b5344}
+  .q-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .q-empty{font-size:16px;line-height:2;color:#5b5344}
+  @media print{
+    .q-actions,.site-header,.site-footer{display:none !important}
+    .q-wrap{padding:0}
+    body{background:#fff}
+    a{color:#000;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<main class="q-wrap" id="q">
+  <div class="q-head">
+    <div>
+      <h1 class="q-title">عرض سعر</h1>
+      <p class="q-meta" id="q-meta">—</p>
+    </div>
+    <img src="/assets/logo-draz-2026-384.webp" alt="دراز للتجارة" width="110" height="76">
+  </div>
+
+  <div id="q-empty" class="q-empty" hidden>
+    مفيش أصناف في السلة. ضيف أصناف من <a href="/products/">الكتالوج</a> وبعدها ارجع هنا.
+  </div>
+
+  <div id="q-body" hidden>
+    <table class="q-table">
+      <thead>
+        <tr><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>
+      </thead>
+      <tbody id="q-rows"></tbody>
+    </table>
+    <div class="q-total"><span>الإجمالي</span><b id="q-total">0 جنيه</b></div>
+  </div>
+
+  <p class="q-note" id="q-note">
+    الأسعار بالجنيه المصري وسارية ٧ أيام من تاريخ العرض. الشغل المطبوع: ٥٠٪ عند الطلب و٥٠٪ عند التسليم.
+    التوصيل لكل محافظات مصر، ومفيش حد أدنى للطلب. تأكيد الأصناف والأسعار على واتساب قبل التنفيذ.
+  </p>
+
+  <div class="q-actions">
+    <button type="button" class="btn btn-primary" id="q-print">حفظ PDF</button>
+    <a class="btn btn-whatsapp" id="q-wa" href="https://wa.me/201044880824" aria-label="كلمنا على واتساب">ابعت العرض على واتساب</a>
+    <a class="btn btn-outline" href="/order/">كمّل الطلب</a>
+  </div>
+</main>
+<script src="/js/quote.js?v=6f714c08" defer></script>
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5bb758e8d1f94dbfb60e74569b9f719e"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

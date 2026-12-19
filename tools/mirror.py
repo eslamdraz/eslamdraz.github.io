@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""DRAZ backup mirror — نسخة ثابتة من drazfortrade.com على GitHub Pages.
+
+بتسحب الصفحات والأصول من الموقع الحي، بتثبّت الأسعار كملف ثابت،
+وبتخلي زر «أرسل الطلب» يفتح واتساب بالملخص (مفيش سيرفر في النسخة دي).
+لو الموقع الحي مش رادّ أو السحب ناقص، السكربت بيفشل وما بيلمسش النسخة الشغالة.
+"""
+import json, os, re, shutil, sys, urllib.request, urllib.parse, datetime
+
+BASE = os.environ.get('MIRROR_SOURCE', 'https://drazfortrade.com').rstrip('/')
+OUT = os.environ.get('MIRROR_OUT', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs'))
+UA = 'Mozilla/5.0 (compatible; DRAZ-mirror/1.0)'
+MIN_PAGES = 60
+MIN_PRICE_ITEMS = 60
+
+ASSET_RE = re.compile(r'''(?:src|href)\s*=\s*["']([^"']+)["']''', re.I)
+SRCSET_RE = re.compile(r'''srcset\s*=\s*["']([^"']+)["']''', re.I)
+CSSURL_RE = re.compile(r'''url\(\s*['"]?([^'")]+)['"]?\s*\)''', re.I)
+LOCAL_REF_RE = re.compile(r'''["'(](\/[A-Za-z0-9_\-./%]+\.[A-Za-z0-9]{2,5})(?:\?[^"')\s]*)?["')]''')
+
+stats = {'pages': 0, 'assets': 0, 'bytes': 0, 'failed': []}
+
+
+def get(url):
+    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': '*/*'})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.status, r.read(), r.headers.get('content-type', '')
+
+
+def path_for(url):
+    p = urllib.parse.urlparse(url)
+    path = urllib.parse.unquote(p.path)
+    if path.endswith('/') or path == '':
+        path = path + 'index.html'
+    return path.lstrip('/')
+
+
+def save(url, data):
+    dest = os.path.join(OUT, path_for(url))
+    os.makedirs(os.path.dirname(dest) or OUT, exist_ok=True)
+    with open(dest, 'wb') as f:
+        f.write(data)
+    stats['bytes'] += len(data)
+
+
+def norm(u, page_path):
+    if not u or u.startswith(('#', 'data:', 'mailto:', 'tel:', 'javascript:', '//')):
+        return None
+    full = urllib.parse.urljoin(BASE + page_path, u)
+    if urllib.parse.urlparse(full).netloc != urllib.parse.urlparse(BASE).netloc:
+        return None
+    return full
+
+
+def crawl():
+    st, xml, _ = get(BASE + '/sitemap.xml')
+    locs = re.findall(r'<loc>([^<]+)</loc>', xml.decode('utf-8', 'replace'))
+    todo, seen_pages, seen_assets = [u for u in locs] + [BASE + '/'], set(), set()
+    while todo:
+        url = todo.pop(0)
+        if url in seen_pages:
+            continue
+        seen_pages.add(url)
+        try:
+            code, body, ctype = get(url)
+        except Exception as e:
+            stats['failed'].append([url, str(e)])
+            continue
+        if code != 200:
+            stats['failed'].append([url, 'http-%s' % code])
+            continue
+        text = body.decode('utf-8', 'replace') if ('html' in ctype or 'css' in ctype) else ''
+        save(url, body)
+        stats['pages'] += 1
+        cands = []
+        if 'html' in ctype:
+            cands += [m.group(1) for m in ASSET_RE.finditer(text)]
+            for m in SRCSET_RE.finditer(text):
+                cands += [p.strip().split()[0] for p in m.group(1).split(',') if p.strip()]
+        cands += [m.group(1) for m in CSSURL_RE.finditer(text)]
+        for c in cands:
+            full = norm(c, urllib.parse.urlparse(url).path)
+            if not full:
+                continue
+            p = urllib.parse.urlparse(full)
+            if (not p.query) and (p.path.endswith('/') or not os.path.splitext(p.path)[1]):
+                if full not in seen_pages:
+                    todo.append(full)
+                continue
+            if full in seen_assets:
+                continue
+            seen_assets.add(full)
+            try:
+                c2, b2, _ = get(full)
+                if c2 == 200:
+                    save(full, b2)
+                    stats['assets'] += 1
+                else:
+                    stats['failed'].append([full, 'http-%s' % c2])
+            except Exception as e:
+                stats['failed'].append([full, str(e)])
+
+
+def fill_missing():
+    """الأصول اللي مذكورة جوه JS/CSS/JSON ومش متسحوبة بعد."""
+    for _ in range(4):
+        refs = set()
+        for dp, _dn, fn in os.walk(OUT):
+            for f in fn:
+                if f.endswith(('.html', '.css', '.js', '.json', '.webmanifest')):
+                    try:
+                        t = open(os.path.join(dp, f), encoding='utf-8', errors='replace').read()
+                    except Exception:
+                        continue
+                    refs.update(m.group(1) for m in LOCAL_REF_RE.finditer(t))
+        todo = [r for r in refs
+                if not r.startswith('/cdn-cgi/')
+                and not os.path.exists(os.path.join(OUT, urllib.parse.unquote(r).lstrip('/')))]
+        if not todo:
+            return
+        for r in todo:
+            try:
+                c, b, _ = get(BASE + r)
+                if c == 200:
+                    fp = os.path.join(OUT, urllib.parse.unquote(r).lstrip('/'))
+                    os.makedirs(os.path.dirname(fp), exist_ok=True)
+                    open(fp, 'wb').write(b)
+                    stats['assets'] += 1
+                    stats['bytes'] += len(b)
+                else:
+                    stats['failed'].append([r, 'http-%s' % c])
+            except Exception as e:
+                stats['failed'].append([r, str(e)])
+
+
+def fetch_apis():
+    got = {}
+    for api in ('/api/prices', '/api/stats', '/api/catalog', '/api/reviews'):
+        try:
+            c, b, _ = get(BASE + api)
+            if c != 200:
+                stats['failed'].append([api, 'http-%s' % c])
+                continue
+            dest = os.path.join(OUT, 'api', api.split('/')[-1])
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            open(dest, 'wb').write(b)
+            got[api] = b
+            stats['assets'] += 1
+            stats['bytes'] += len(b)
+        except Exception as e:
+            stats['failed'].append([api, str(e)])
+    return got
+
+
+def patch_app_js():
+    """زر الإرسال يروح واتساب بدل /api/order (مفيش سيرفر في النسخة دي)."""
+    p = os.path.join(OUT, 'js', 'app.js')
+    if not os.path.exists(p):
+        raise SystemExit('app.js مش موجود في النسخة — السحب ناقص')
+    s = open(p, encoding='utf-8').read()
+    if '__DRAZ_MIRROR' in s:
+        return 'already'
+    m1 = "const ORDER_API = '/api/order';"
+    m2 = "  function orderTry(body, ms) {\n    const ctrl = new AbortController();"
+    m3 = "        showErr((res.body && res.body.error) || 'مقدرناش نسجل الطلب. جرب تاني أو ابعت على واتساب.');"
+    for m in (m1, m2, m3):
+        if m not in s:
+            raise SystemExit('كود الطلب اتغيّر — مراجعة يدوية مطلوبة قبل النشر')
+    s = s.replace(m1, "/* MIRROR: النسخة الاحتياطية — مفيش سيرفر، الطلب بيروح واتساب على طول */\n  window.__DRAZ_MIRROR = true;\n  " + m1, 1)
+    s = s.replace(m2, "  function orderTry(body, ms) {\n    /* MIRROR: مفيش API هنا — فشل فوري عشان الصفحة تحوّل واتساب */\n    if (window.__DRAZ_MIRROR) return Promise.resolve({ status: 400, body: { ok: false, error: 'mirror' } });\n    const ctrl = new AbortController();", 1)
+    s = s.replace(m3, """        if (window.__DRAZ_MIRROR) {
+          /* MIRROR: العميل بيكمل الطلب على واتساب بنفس ملخص السلة */
+          try {
+            const w = waMsg(cart, meta);
+            showErr('النسخة الاحتياطية شغالة — بنحوّلك على واتساب عشان تبعت طلبك.');
+            location.href = w;
+          } catch (e) { showErr('ابعت طلبك على واتساب: 01044880824'); }
+          return;
+        }
+        showErr((res.body && res.body.error) || 'مقدرناش نسجل الطلب. جرب تاني أو ابعت على واتساب.');""", 1)
+    open(p, 'w', encoding='utf-8').write(s)
+    return 'patched'
+
+
+def main():
+    global OUT
+    real_out = OUT
+    tmp = OUT + '.new'
+    if os.path.isdir(tmp):
+        shutil.rmtree(tmp)
+    OUT = tmp
+    os.makedirs(OUT, exist_ok=True)
+    crawl()
+    fill_missing()
+    apis = fetch_apis()
+    patch_app_js()
+
+    # بوابات السلامة: النسخة ما تحلش محل الشغالة غير لو السحب كامل
+    prices = apis.get('/api/prices')
+    n_items = 0
+    if prices:
+        try:
+            n_items = int((json.loads(prices.decode('utf-8')) or {}).get('count') or 0)
+        except Exception:
+            n_items = 0
+    problems = []
+    if stats['pages'] < MIN_PAGES:
+        problems.append('صفحات %s < %s' % (stats['pages'], MIN_PAGES))
+    if n_items < MIN_PRICE_ITEMS:
+        problems.append('أصناف الأسعار %s < %s' % (n_items, MIN_PRICE_ITEMS))
+    for must in ('index.html', 'js/app.js', 'styles.css', 'products/index.html'):
+        if not os.path.exists(os.path.join(OUT, must)):
+            problems.append('ناقص: ' + must)
+
+    if problems:
+        print(json.dumps({'ok': False, 'problems': problems, 'stats': stats}, ensure_ascii=False))
+        shutil.rmtree(OUT, ignore_errors=True)
+        sys.exit(1)
+
+    # ملفات النسخة الاحتياطية
+    open(os.path.join(OUT, '.nojekyll'), 'w').write('')
+    open(os.path.join(OUT, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /\n')
+    status = {
+        'mirrored_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+        'source': BASE, 'pages': stats['pages'], 'assets': stats['assets'],
+        'price_items': n_items, 'mb': round(stats['bytes'] / 1048576, 2),
+        'failed_refs': len(stats['failed']),
+    }
+    open(os.path.join(OUT, 'mirror-status.json'), 'w').write(json.dumps(status, ensure_ascii=False, indent=1))
+
+    if os.path.isdir(real_out):
+        shutil.rmtree(real_out)
+    os.rename(OUT, real_out)
+    print(json.dumps({'ok': True, **status}, ensure_ascii=False))
+    if stats['failed']:
+        print(json.dumps({'failed_sample': stats['failed'][:10]}, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()
