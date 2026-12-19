@@ -2,10 +2,36 @@
   var form = document.getElementById('trackForm');
   var out = document.getElementById('trackOut');
   var input = document.getElementById('trackOrder');
+  var phoneInput = document.getElementById('trackPhone');
+  var paneOrder = document.getElementById('paneOrder');
+  var panePhone = document.getElementById('panePhone');
+  var tabOrder = document.getElementById('tabOrder');
+  var tabPhone = document.getElementById('tabPhone');
   var WA = 'https://wa.me/201044880824';
+  var mode = 'order';
+  var lastOrder = '';
   /* مفتاح «اطلب نفس الأوردر تانى»: مقفول لحد ما تسليم السلة يشتغل ويتأكد من طلب حقيقي */
   /* مفتوح: اتأكد من طلب حقيقي إن الأصناف والمقاسات والكميات بتوصل /order/ بأسعار النهاردة */
   var REORDER_ON = true;
+
+  /* نفس حالات اللوحة (admin/_orders.js) بس بكلام العميل */
+  var STATUS_LABEL = {
+    new: 'استلمنا طلبك',
+    confirmed: 'تم التأكيد',
+    preparing: 'تحت التنفيذ',
+    shipping: 'مع المندوب',
+    delivered: 'تم التسليم',
+    cancelled: 'ملغي'
+  };
+  var STEP_LABEL = {
+    new: 'استلمناه',
+    confirmed: 'تم التأكيد',
+    preparing: 'تحت التنفيذ',
+    shipping: 'مع المندوب',
+    delivered: 'تم التسليم'
+  };
+  var STEP_ORDER = ['new', 'confirmed', 'preparing', 'shipping', 'delivered'];
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   /* صيغة العدد بالعربي: ١ يوم واحد، ٢ يومين، ٣–١٠ أيام، ١١+ يوم */
   function daysAr(n) {
@@ -18,74 +44,203 @@
   }
   function dmy(iso) { if (!iso) return ''; var d = new Date(iso); if (isNaN(d)) return ''; return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); }
   function wa(text) { return WA + '?text=' + encodeURIComponent(text); }
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var order = (input.value || '').trim().toUpperCase();
+  function itemsAr(n) {
+    var v = Number(n) || 0;
+    if (v === 1) return 'صنف واحد';
+    if (v === 2) return 'صنفين';
+    if (v >= 3 && v <= 10) return arNum(v) + ' أصناف';
+    return arNum(v) + ' صنف';
+  }
+  function arNum(n) { return String(n == null ? '' : n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[Number(d)]; }); }
+
+  /* ---------- التابات: رقم الطلب / رقم الموبايل ---------- */
+  function setMode(m) {
+    mode = m === 'phone' ? 'phone' : 'order';
+    var on = mode === 'phone';
+    paneOrder.hidden = on;
+    panePhone.hidden = !on;
+    tabOrder.classList.toggle('is-on', !on);
+    tabPhone.classList.toggle('is-on', on);
+    tabOrder.setAttribute('aria-selected', String(!on));
+    tabPhone.setAttribute('aria-selected', String(on));
+    out.hidden = true;
+    out.innerHTML = '';
+    (on ? phoneInput : input).focus();
+  }
+  if (tabOrder && tabPhone) {
+    tabOrder.addEventListener('click', function () { setMode('order'); });
+    tabPhone.addEventListener('click', function () { setMode('phone'); });
+  }
+
+  /* ---------- خط الحالة: ٥ خطوات من حالات اللوحة ---------- */
+  function stepsHtml(steps) {
+    var byS = {};
+    (steps || []).forEach(function (x) { byS[String(x.s)] = x; });
+    return '<ol class="track-steps">' + STEP_ORDER.map(function (s) {
+      var x = byS[s] || {};
+      var done = x.done ? ' is-done' : '';
+      var mark = x.done ? '✓' : '•';
+      var when = x.at ? dmy(x.at) : '';
+      return '<li class="track-step' + done + '"><span class="dot" aria-hidden="true">' + mark + '</span>' +
+        '<span class="lbl">' + esc(STEP_LABEL[s]) + '</span>' +
+        (when ? '<span class="when">' + esc(when) + '</span>' : '') + '</li>';
+    }).join('') + '</ol>';
+  }
+
+  function statusChip(st) {
+    var cls = 'track-status';
+    if (st === 'delivered') cls += ' is-done';
+    if (st === 'cancelled') cls += ' is-cancel';
+    return '<span class="' + cls + '">' + esc(STATUS_LABEL[st] || STATUS_LABEL.new) + '</span>';
+  }
+
+  /* ---------- كارت الطلب الواحد ---------- */
+  function orderHtml(d) {
+    var st = String(d.status || 'new');
+    lastOrder = String(d.order || '');
+    var rows = [];
+    rows.push('<div class="track-line"><span>رقم الطلب</span><b dir="ltr">' + esc(d.order) + '</b></div>');
+    if (d.ordered_on) rows.push('<div class="track-line"><span>تاريخ الطلب</span><b>' + esc(dmy(d.ordered_on)) + '</b></div>');
+    if (st !== 'cancelled') rows.push('<div class="track-line"><span>وصل لفين</span><b>' + esc(STATUS_LABEL[st] || '') + '</b></div>');
+    if (!d.recorded) rows.push('<div class="track-line"><span>حالة التسجيل</span><b>قيد التسجيل</b></div>');
+
+    var html = '<div class="track-card">' +
+      '<div style="margin:0 0 6px">' + statusChip(st) + '</div>' +
+      (st === 'cancelled'
+        ? '<p>الطلب ده ملغي. لو محتاج تفاصيل أو ترجع الطلب، كلّمنا على واتساب.</p>'
+        : stepsHtml(d.steps)) +
+      rows.join('') +
+      '</div>';
+
+    /* أصناف الطلب: الاسم والكمية والوحدة — من غير أي سعر */
+    var lines = Array.isArray(d.lines) ? d.lines : [];
+    if (lines.length) {
+      html += '<div class="track-card"><p class="track-big">أصناف الطلب</p><ul class="track-lines">' +
+        lines.map(function (l) {
+          var q = l.q ? (arNum(l.q) + (l.un ? ' ' + esc(l.un) : '')) : '';
+          return '<li><span>' + esc(l.n) + '</span><span class="q">' + q + '</span></li>';
+        }).join('') + '</ul></div>';
+    }
+
+    /* «اطلب نفس الأوردر تانى»: بيظهر بس لما الطلب فيه سلة محفوظة */
+    if (REORDER_ON && Array.isArray(d.cart) && d.cart.length && st !== 'cancelled') {
+      html += '<div class="track-card"><p class="track-big">تطلب نفس الأوردر تانى؟</p>' +
+        '<p>هنجيب نفس الأصناف والكميات لسلتك بأسعار النهاردة، وتراجعها قبل ما تبعتها.</p>' +
+        '<button type="button" class="btn btn-primary" id="track-again">اطلب نفس الأوردر تانى</button>' +
+        '<p class="track-note" id="track-again-note" hidden></p></div>';
+    }
+
+    var WA_EDIT = '<a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="' + wa('السلام عليكم، عايز أعدّل طلب رقم ' + d.order + '.') + '">عدّل الطلب على واتساب</a>';
+    /* المدة المتبقية: بتبدأ من تأكيد الطلب وبتقف عند التسليم أو الإلغاء */
+    if (st === 'delivered') {
+      html += '<div class="track-card"><p class="track-big">طلبك اتسلّم</p><p>شكرًا لتعاملك مع دراز للتجارة. لو محتاج حاجة تاني، إحنا على واتساب.</p>' + WA_EDIT + '</div>';
+    } else if (st === 'cancelled') {
+      html += '<div class="track-card">' + WA_EDIT + '</div>';
+    } else if (d.has_print) {
+      html += '<div class="track-card track-print">';
+      if (d.countdown && d.days_left > 0) {
+        html += '<p class="track-big">فاضل ' + daysAr(d.days_left) + ' على أقصى مدة تسليم</p>';
+        html += '<p>شغل الطباعة مدته ١٥–٢٠ يوم من تاريخ تأكيد الطلب، والاستلام المتوقع بين ' + esc(dmy(d.eta_from)) + ' و' + esc(dmy(d.eta_to)) + '.</p>';
+      } else if (d.countdown) {
+        html += '<p class="track-big">وصلت مدة التسليم المتوقعة</p>';
+        html += '<p>المدة المتوقعة كانت بين ' + esc(dmy(d.eta_from)) + ' و' + esc(dmy(d.eta_to)) + '. كلّمنا على واتساب نأكدلك موعد الاستلام.</p>';
+      } else if (st === 'new') {
+        html += '<p class="track-big">طلبك تحت المراجعة</p>';
+        html += '<p>مدة التسليم بتتحسب من لحظة تأكيد الطلب، مش من لحظة الإرسال. بنأكد معاك الأسعار والمدة على واتساب، وبعد التأكيد بيظهرلك هنا تاريخ الاستلام المتوقع.</p>';
+      } else {
+        html += '<p class="track-big">طلبك متأكد</p>';
+        html += '<p>مدة التسليم مدتها ١٥–٢٠ يوم من تاريخ التأكيد. بنأكدلك تاريخ الاستلام على واتساب.</p>';
+      }
+      html += '<a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="' + wa('السلام عليكم، عايز أعدّل طلب رقم ' + d.order + ' (شغل مطبوع). ملاحظة: شغل الطباعة بيتأكد بشرط ٥٠٪ مقدم.') + '">عدّل الطلب على واتساب</a>';
+      html += '<p class="track-note">تعديل طلب مطبوع بيتم على واتساب مع خدمة العملاء، وبيتأكد بشرط ٥٠٪ مقدم من قيمة الشغل المطبوع.</p>';
+      html += '</div>';
+    } else {
+      var READY = {
+        new: 'وصلنا طلبك وهنراجعه ونأكده معاك على واتساب، وبعدها نبدأ التجهيز.',
+        confirmed: 'تم تأكيد طلبك. بنجهز الأصناف وهنكلمك على واتساب قبل التسليم.',
+        preparing: 'بنجهز طلبك دلوقتي. هنكلمك على واتساب لما يطلع مع المندوب.',
+        shipping: 'طلبك مع المندوب في الطريق إليك. راجع رقم تليفونك عشان يوصلك.'
+      };
+      html += '<div class="track-card"><p class="track-big">طلب أصناف جاهزة</p><p>' + esc(READY[st] || READY.new) + '</p>';
+      html += '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + wa('السلام عليكم، عايز أعدّل طلب رقم ' + d.order + '.') + '">عدّل الطلب على واتساب</a></div>';
+    }
+    return html;
+  }
+
+  function showOrder(order) {
     out.hidden = false;
     out.innerHTML = '<p class="track-muted">بنجيب حالة الطلب…</p>';
-    fetch('/api/order-status?order=' + encodeURIComponent(order))
+    fetch('/api/order-status?order=' + encodeURIComponent(String(order || '').trim().toUpperCase()), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d || !d.ok) { out.innerHTML = '<p class="track-error">' + esc((d && d.error) || 'رقم الطلب مش مظبوط') + '</p>'; return; }
-        var rows = [];
-        rows.push('<div class="track-line"><span>رقم الطلب</span><b dir="ltr">' + esc(d.order) + '</b></div>');
-        if (d.ordered_on) rows.push('<div class="track-line"><span>تاريخ الإرسال</span><b>' + esc(dmy(d.ordered_on)) + '</b></div>');
-        rows.push('<div class="track-line"><span>حالة التسجيل</span><b>' + (d.recorded ? 'متسجل عندنا' : 'قيد التسجيل') + '</b></div>');
-        var st = String(d.status || 'new');
-        var ST_LABEL = { new: 'جديد — تحت المراجعة', confirmed: 'متأكد', preparing: 'تحت التجهيز', shipping: 'مع الشحن', delivered: 'تم التسليم', cancelled: 'ملغي' };
-        if (ST_LABEL[st]) rows.push('<div class="track-line"><span>حالة الطلب</span><b>' + esc(ST_LABEL[st]) + '</b></div>');
-        var html = '<div class="track-card">' + rows.join('') + '</div>';
-        /* «اطلب نفس الأوردر تانى»: بيظهر بس لما الطلب فيه سلة محفوظة */
-        if (REORDER_ON && Array.isArray(d.cart) && d.cart.length) {
-          html += '<div class="track-card"><p class="track-big">تطلب نفس الأوردر تانى؟</p>' +
-            '<p>هنجيب نفس الأصناف والكميات لسلتك بأسعار النهاردة، وتراجعها قبل ما تبعتها.</p>' +
-            '<button type="button" class="btn btn-primary" id="track-again">اطلب نفس الأوردر تانى</button>' +
-            '<p class="track-note" id="track-again-note" hidden></p></div>';
-        }
-        var WA_EDIT = '<a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="' + wa('السلام عليكم، عايز أعدّل طلب رقم ' + order + '.') + '">عدّل الطلب على واتساب</a>';
-        /* المدة المتبقية: بتبدأ من تأكيد الطلب وبتقف عند التسليم أو الإلغاء */
-        if (st === 'delivered') {
-          html += '<div class="track-card"><p class="track-big">طلبك اتسلّم</p><p>شكرًا لتعاملك مع دراز للتجارة. لو محتاج حاجة تاني، إحنا على واتساب.</p>' + WA_EDIT + '</div>';
-        } else if (st === 'cancelled') {
-          html += '<div class="track-card"><p class="track-big">الطلب ده ملغي</p><p>لو محتاج ترجع الطلب أو تعرف التفاصيل، كلّمنا على واتساب.</p>' + WA_EDIT + '</div>';
-        } else if (d.has_print) {
-          html += '<div class="track-card track-print">';
-          if (d.countdown && d.days_left > 0) {
-            html += '<p class="track-big">فاضل ' + daysAr(d.days_left) + ' على أقصى مدة تسليم</p>';
-            html += '<p>شغل الطباعة مدته ١٥–٢٠ يوم من تاريخ تأكيد الطلب، والاستلام المتوقع بين ' + esc(dmy(d.eta_from)) + ' و' + esc(dmy(d.eta_to)) + '.</p>';
-          } else if (d.countdown) {
-            html += '<p class="track-big">وصلت مدة التسليم المتوقعة</p>';
-            html += '<p>المدة المتوقعة كانت بين ' + esc(dmy(d.eta_from)) + ' و' + esc(dmy(d.eta_to)) + '. كلّمنا على واتساب نأكدلك موعد الاستلام.</p>';
-          } else if (st === 'new') {
-            html += '<p class="track-big">طلبك تحت المراجعة</p>';
-            html += '<p>مدة التسليم بتتحسب من لحظة تأكيد الطلب، مش من لحظة الإرسال. بنأكد معاك الأسعار والمدة على واتساب، وبعد التأكيد بيظهرلك هنا تاريخ الاستلام المتوقع.</p>';
-          } else {
-            html += '<p class="track-big">طلبك متأكد</p>';
-            html += '<p>مدة التسليم مدتها ١٥–٢٠ يوم من تاريخ التأكيد. بنأكدلك تاريخ الاستلام على واتساب.</p>';
-          }
-          html += '<a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="' + wa('السلام عليكم، عايز أعدّل طلب رقم ' + order + ' (شغل مطبوع). ملاحظة: شغل الطباعة بيتأكد بشرط ٥٠٪ مقدم.') + '">عدّل الطلب على واتساب</a>';
-          html += '<p class="track-note">تعديل طلب مطبوع بيتم على واتساب مع خدمة العملاء، وبيتأكد بشرط ٥٠٪ مقدم من قيمة الشغل المطبوع.</p>';
-          html += '</div>';
-        } else {
-          html += '<div class="track-card"><p class="track-big">طلب أصناف جاهزة</p><p>الأصناف متوفرة — التوريد فوري. هنأكدلك موعد التسليم على واتساب.</p>';
-          html += '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + wa('السلام عليكم، عايز أعدّل طلب رقم ' + order + '.') + '">عدّل الطلب على واتساب</a></div>';
-        }
-        out.innerHTML = html;
+        out.innerHTML = orderHtml(d);
       })
       .catch(function () { out.innerHTML = '<p class="track-error">مش قادرين نجيب حالة الطلب دلوقتي. جرّب تاني أو كلّمنا على واتساب.</p>'; });
+  }
+
+  /* ---------- قايمة طلبات رقم الموبايل ---------- */
+  function showPhone(phone) {
+    out.hidden = false;
+    out.innerHTML = '<p class="track-muted">بندور على طلباتك…</p>';
+    fetch('/api/order-status?phone=' + encodeURIComponent(String(phone || '').trim()), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok || !Array.isArray(d.orders)) {
+          out.innerHTML = '<p class="track-error">' + esc((d && d.error) || 'مفيش طلبات بالرقم ده') + '</p>';
+          return;
+        }
+        var html = '<div class="track-card"><p class="track-big">طلباتك</p>' +
+          '<p class="track-note" style="margin:0 0 12px;padding:0;border:0">' + itemsAr(d.orders.length).replace('صنف','طلب').replace('أصناف','طلبات') + ' مسجلة بالرقم ده</p>' +
+          '<div class="track-list">' + d.orders.map(function (o) {
+            return '<div class="track-item"><div><div class="no" dir="ltr">' + esc(o.order) + '</div>' +
+              '<div class="meta">' + esc(dmy(o.ordered_on)) + ' · ' + esc(STATUS_LABEL[o.status] || '') +
+              (o.items_count ? ' · ' + itemsAr(o.items_count) : '') + '</div></div>' +
+              '<button type="button" data-order="' + esc(o.order) + '">اعرض الحالة</button></div>';
+          }).join('') + '</div></div>';
+        out.innerHTML = html;
+      })
+      .catch(function () { out.innerHTML = '<p class="track-error">مش قادرين نجيب طلباتك دلوقتي. جرّب تاني أو كلّمنا على واتساب.</p>'; });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (mode === 'phone') {
+      var ph = (phoneInput.value || '').trim();
+      if (!/^(\+?20)?0?1[0125]\d{8}$/.test(ph.replace(/[\s-]/g, ''))) {
+        out.hidden = false;
+        out.innerHTML = '<p class="track-error">اكتب رقم موبايل صح (١١ رقم يبدأ بـ010 أو 011 أو 012 أو 015).</p>';
+        return;
+      }
+      showPhone(ph);
+      return;
+    }
+    var order = (input.value || '').trim().toUpperCase();
+    if (!order) {
+      out.hidden = false;
+      out.innerHTML = '<p class="track-error">اكتب رقم الطلب الأول.</p>';
+      return;
+    }
+    showOrder(order);
+  });
+
+  /* زرار «اعرض الحالة» جوه قايمة الموبايل */
+  out.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button[data-order]') : null;
+    if (!b) return;
+    setMode('order');
+    input.value = b.getAttribute('data-order') || '';
+    showOrder(input.value);
   });
 
   /* ---------- اطلب نفس الأوردر تانى ----------
-     بنقرا بيانات الصنف من صفحته (نفس مصدر الصفحة اللي العميل بيشوفه)، فالسعر
-     اللي بيروح للسلة هو سعر النهاردة — مش سعر الطلب القديم. */
+     بنجهّز السلة من /api بس: الأسماء من order-status، والسعر الحالي من /api/prices.
+     مفيش قراءة HTML لصفحات المنتجات (كانت بتفشل بسبب تحويل الدومين). */
   var CART_KEY = 'draz_cart_v2';
   function saveCart(lines) {
     var raw = JSON.stringify(lines);
     try { sessionStorage.setItem(CART_KEY, raw); } catch (e) {}
-
   }
-  /* بنجهّز السلة من /api بس: الأسماء من order-status، والسعر الحالي من /api/prices.
-     مفيش قراءة HTML لصفحات المنتجات (كانت بتفشل بسبب تحويل الدومين). */
   function buildCart(cart, prices) {
     var lines = [];
     cart.forEach(function (c) {
@@ -114,8 +269,8 @@
     btn.disabled = true;
     var label = btn.textContent;
     btn.textContent = 'بنجهّز السلة…';
-    var order = (input.value || '').trim().toUpperCase();
-    fetch('/api/order-status?order=' + encodeURIComponent(order))
+    var order = lastOrder || (input.value || '').trim().toUpperCase();
+    fetch('/api/order-status?order=' + encodeURIComponent(order), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d || !d.ok || !Array.isArray(d.cart) || !d.cart.length) throw new Error('no-cart');
@@ -135,4 +290,13 @@
         }
       });
   });
+
+  /* رابط مباشر: /track/?order=DRZ-… أو /track/?phone=01… */
+  try {
+    var q = new URLSearchParams(location.search);
+    var qo = q.get('order');
+    var qp = q.get('phone');
+    if (qo) { input.value = qo.toUpperCase(); showOrder(qo); }
+    else if (qp) { setMode('phone'); phoneInput.value = qp; showPhone(qp); }
+  } catch (e) {}
 })();

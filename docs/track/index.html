@@ -46,6 +46,35 @@
 .track-note{font-size:13px;color:var(--muted);margin-top:12px;padding-top:12px;border-top:1px solid #F1ECE2}
 .track-muted{color:var(--muted)}
 .track-error{color:#b3261e;font-weight:700}
+.track-tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}
+.track-tab{appearance:none;border:1px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:15px;padding:11px 18px;border-radius:999px;cursor:pointer}
+.track-tab.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
+.track-tab:focus-visible{outline:3px solid var(--gold-2);outline-offset:2px}
+.track-hint{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.8}
+.track-status{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:15px;padding:7px 14px;border-radius:999px;background:var(--gold-soft,#F6EFD8);color:var(--navy);border:1px solid var(--line)}
+.track-status.is-done{background:#eef8f0;border-color:#bfe3c8;color:#1e6b33}
+.track-status.is-cancel{background:#fdeeee;border-color:#f0c0c0;color:#8a1c1c}
+.track-steps{list-style:none;margin:16px 0 4px;padding:0;display:flex;gap:0;justify-content:space-between}
+.track-step{flex:1;text-align:center;position:relative;padding:0 2px}
+.track-step:before{content:"";position:absolute;top:13px;inset-inline-start:0;width:100%;height:2px;background:var(--line-2,#F1ECE2);z-index:0}
+.track-step:first-child:before{display:none}
+.track-step .dot{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:28px;height:28px;margin:0 auto 8px;border-radius:50%;background:#fff;border:2px solid var(--line);color:var(--muted);font-size:14px;font-weight:800}
+.track-step.is-done .dot{background:var(--navy);border-color:var(--navy);color:#fff}
+.track-step.is-done:before{background:var(--navy)}
+.track-step .lbl{display:block;font-size:12.5px;line-height:1.5;color:var(--muted);font-weight:600}
+.track-step.is-done .lbl{color:var(--navy);font-weight:700}
+.track-step .when{display:block;font-size:11.5px;color:var(--muted-2,#7A8794);margin-top:2px}
+.track-list{display:flex;flex-direction:column;gap:10px}
+.track-item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;flex-wrap:wrap}
+.track-item .no{font-weight:800;color:var(--navy);direction:ltr;unicode-bidi:embed}
+.track-item .meta{font-size:13px;color:var(--muted);margin-top:3px}
+.track-item button{appearance:none;border:1px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:14px;padding:9px 16px;border-radius:10px;cursor:pointer}
+.track-item button:hover{background:var(--line-2,#F1ECE2)}
+.track-lines{margin:14px 0 0;padding:0;list-style:none}
+.track-lines li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #F1ECE2;font-size:14.5px}
+.track-lines li:last-child{border-bottom:0}
+.track-lines .q{color:var(--muted);white-space:nowrap}
+@media (max-width:520px){.track-step .lbl{font-size:11px}.track-step .when{display:none}}
 </style></head>
 <body><div id="draz-mirror-bar" style="position:sticky;top:0;z-index:2147483000;background:#182040;color:#faf8f4;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;font-size:13px;line-height:1.5;padding:8px 12px;text-align:center;direction:rtl">
 النسخة الاحتياطية من موقع دراز للتجارة — الأسعار آخر تحديث وقت النسخ. الطلبات بتتبعت على واتساب:
@@ -114,21 +143,34 @@
   <section class="page-head">
     <div class="container">
       <h1>تابع طلبك</h1>
-      <p class="lead">اكتب رقم الطلب اللي ظهرلك بعد الإرسال (زي DRZ-261215-ABCD) وشوف حالته والمدة المتبقية للاستلام.</p>
+      <p class="lead">اكتب رقم الطلب اللي ظهرلك بعد الإرسال (زي DRZ-261215-ABCD)، أو رقم الموبايل اللي طلبت بيه، وشوف طلبك وصل لفين.</p>
     </div>
   </section>
   <section class="container section">
-    <h2>حالة الطلب والمدة المتبقية</h2>
-    <form class="track-form" id="trackForm" autocomplete="off">
-      <label for="trackOrder">رقم الطلب</label>
-      <div class="track-row">
-        <input id="trackOrder" name="order" type="text" inputmode="text" placeholder="DRZ-000000-XXXX" required>
-        <button class="btn btn-primary" type="submit">اعرض الطلب</button>
+    <h2>حالة الطلب</h2>
+    <div class="track-tabs" role="tablist" aria-label="طريقة البحث">
+      <button type="button" class="track-tab is-on" id="tabOrder" role="tab" aria-selected="true" aria-controls="paneOrder" data-mode="order">برقم الطلب</button>
+      <button type="button" class="track-tab" id="tabPhone" role="tab" aria-selected="false" aria-controls="panePhone" data-mode="phone">برقم الموبايل</button>
+    </div>
+    <form class="track-form" id="trackForm" autocomplete="off" novalidate>
+      <div class="track-pane" id="paneOrder">
+        <label for="trackOrder">رقم الطلب</label>
+        <div class="track-row">
+          <input id="trackOrder" name="order" type="text" inputmode="text" placeholder="DRZ-000000-XXXX" autocomplete="off" spellcheck="false">
+          <button class="btn btn-primary" type="submit">اعرض الطلب</button>
+        </div>
+      </div>
+      <div class="track-pane" id="panePhone" hidden>
+        <label for="trackPhone">رقم الموبايل اللي طلبت بيه</label>
+        <div class="track-row">
+          <input id="trackPhone" name="phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel" maxlength="16">
+          <button class="btn btn-primary" type="submit">اعرض طلباتي</button>
+        </div>
+        <p class="track-hint">بنجيب الطلبات المسجلة بالرقم ده بس، ومن غير أي بيانات شخصية.</p>
       </div>
     </form>
-    <div id="trackOut" class="track-out" hidden></div>
+    <div id="trackOut" class="track-out" hidden aria-live="polite"></div>
   </section>
-</main>
 </main>
 <footer class="site-footer" id="contact">
   <div class="container">
@@ -162,6 +204,7 @@
         <a href="/print/">قسم الطباعة</a>
         <a href="/how/">طريقة الطلب</a>
         <a href="/track/">تابع طلبك</a>
+        <a href="/account/">حسابي</a>
         <a href="/why/">ليه دراز؟</a>
         <a href="/blog/">المدونة</a>
         <a href="/policies/">الشروط والخصوصية</a>
@@ -206,8 +249,8 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script defer src="/js/offer.js?v=0424797f"></script>
 <script defer src="/js/product-images.js?v=be506fdb"></script>
-<script src="/js/app.js?v=9480a8bc" defer></script>
+<script src="/js/app.js?v=21716ab9" defer></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"5bb758e8d1f94dbfb60e74569b9f719e"}'></script>
-<script src="/js/track.js?v=268de06f" defer></script>
+<script src="/js/track.js?v=640d06fb" defer></script>
 </body>
 </html>

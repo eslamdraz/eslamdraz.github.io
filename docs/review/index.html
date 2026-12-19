@@ -62,6 +62,8 @@
 .rv-mod-actions .btn{padding:10px 16px;font-size:14px}
 .rv-mod-yes{background:#1e6b33;color:#fff}
 .rv-mod-no{background:#fff;border:1px solid var(--line);color:#8a1c1c}
+.rv-step-h{font-size:20px;margin:0 0 10px;color:var(--navy)}
+#rv-product{width:100%;padding:13px 15px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
 </style></head>
 <body><div id="draz-mirror-bar" style="position:sticky;top:0;z-index:2147483000;background:#182040;color:#faf8f4;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;font-size:13px;line-height:1.5;padding:8px 12px;text-align:center;direction:rtl">
 النسخة الاحتياطية من موقع دراز للتجارة — الأسعار آخر تحديث وقت النسخ. الطلبات بتتبعت على واتساب:
@@ -130,14 +132,29 @@
   <section class="page-head">
     <div class="container">
       <h1>رأيك يفرق معانا</h1>
-      <p class="lead">اكتب رأيك في تعاملنا معاك وفي الأصناف اللي استلمتها. بننشر الآراء بكلمات أصحابها بعد المراجعة.</p>
+      <p class="lead">بنقبل رأي العملاء اللي استلموا أوردر فعلًا. أكد أوردرك برقمه ورقم الموبايل، وبعدها اكتب رأيك في الأصناف اللي استلمتها. بننشر الآراء بكلمات أصحابها بعد المراجعة.</p>
     </div>
   </section>
   <section class="container section">
     <div class="rv-wrap">
-      <div class="rv-card" id="rv-main">
+      <div class="rv-card" id="rv-step1">
+        <h2 class="rv-step-h">١. أكد أوردرك</h2>
+        <p class="rv-hint">رقم الأوردر وصلك بعد ما بعت الطلب (زي DRZ-261215-ABCD). التقييم بيفتح بعد تسليم الأوردر.</p>
+        <div class="rv-field"><label for="rv-order">رقم الأوردر <span class="rv-req">*</span></label><input id="rv-order" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="DRZ-000000-XXXX"></div>
+        <div class="rv-field"><label for="rv-phone">رقم الموبايل اللي طلبت بيه <span class="rv-req">*</span></label><input id="rv-phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
+        <div class="rv-err" id="rv-v-error" role="alert" tabindex="-1" hidden><b>مش قادرين نتأكد</b><p id="rv-v-error-msg"></p></div>
+        <button type="button" class="btn btn-primary btn-block btn-lg" id="rv-verify" style="margin-top:6px">كمّل</button>
+        <p class="rv-hint" style="margin:14px 0 0">مش لاقي رقم الأوردر؟ <a href="/track/">ابحث برقم الموبايل</a>.</p>
+      </div>
+
+      <div class="rv-card" id="rv-main" hidden>
+        <h2 class="rv-step-h">٢. رأيك</h2>
+        <p class="rv-hint" id="rv-order-line"></p>
         <form id="rv-form" novalidate>
-          <p class="rv-hint">الحقول اللي عليها * مطلوبة. رأيك بيظهر على الموقع بعد المراجعة.</p>
+          <div class="rv-field">
+            <label for="rv-product">بتقيّم إيه؟ <span class="rv-req">*</span></label>
+            <select id="rv-product"></select>
+          </div>
           <div class="rv-field">
             <label>تقييمك <span class="rv-req">*</span></label>
             <div class="rv-stars" id="rv-stars" role="radiogroup" aria-label="تقييمك من ٥">
@@ -158,8 +175,10 @@
           <div class="rv-err" id="rv-error" role="alert" tabindex="-1" hidden><b>الرأي ما اتبعتش</b><p id="rv-error-msg"></p></div>
           <div class="cf-turnstile" data-sitekey="0x4AAAAAAGsd-lqU5O29CiLC" data-theme="light" data-language="ar"></div>
           <button type="submit" class="btn btn-primary btn-block btn-lg" id="rv-send" style="margin-top:14px">ابعت رأيك</button>
+          <p class="rv-hint" style="margin:12px 0 0">رأيك بيظهر بعد المراجعة، وباسمك زي ما كتبته.</p>
         </form>
       </div>
+
       <div class="rv-card rv-done" id="rv-done" hidden>
         <div class="rv-done-badge" aria-hidden="true">✓</div>
         <h2>وصلنا رأيك، شكراً</h2>
@@ -202,6 +221,7 @@
         <a href="/print/">قسم الطباعة</a>
         <a href="/how/">طريقة الطلب</a>
         <a href="/track/">تابع طلبك</a>
+        <a href="/account/">حسابي</a>
         <a href="/why/">ليه دراز؟</a>
         <a href="/blog/">المدونة</a>
         <a href="/policies/">الشروط والخصوصية</a>
@@ -247,8 +267,8 @@
 <script defer src="/js/offer.js?v=0424797f"></script>
 <script defer src="/js/product-images.js?v=be506fdb"></script>
 <script src="/js/turnstile.js?v=a8724578" defer></script>
-<script src="/js/review.js?v=ec8bdb38" defer></script>
-<script src="/js/app.js?v=9480a8bc" defer></script>
+<script src="/js/review.js?v=1b27a96e" defer></script>
+<script src="/js/app.js?v=21716ab9" defer></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"5bb758e8d1f94dbfb60e74569b9f719e"}'></script>
 </body>
 </html>

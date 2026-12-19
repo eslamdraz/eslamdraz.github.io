@@ -1674,16 +1674,32 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     LIVE = items;
     LIVE_SLUG = Object.assign({}, d.bySlug || {});
     Object.keys(STALE).forEach(slug => { delete LIVE_SLUG[slug]; });
-    const synced = d.at ? new Date(d.at) : null;
+    /* fallback:true معناها KV مش متاح والموقع بيستخدم نسخة الأسعار المرفوعة معه.
+       بنعرض التاريخ بنفس الشكل + سطر واضح إن دي نسخة احتياطية. */
+    const synced = (d.fallback && d.fallback_at) ? new Date(d.fallback_at) : (d.at ? new Date(d.at) : null);
+    let shown = '';
     if (synced && Number.isFinite(synced.getTime())) {
-      const shown = new Intl.DateTimeFormat('en-GB', {timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(synced);
+      shown = new Intl.DateTimeFormat('en-GB', {timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(synced);
       $$('[data-price-sync]').forEach(el => {
         const time = document.createElement('time');
         time.dateTime = synced.toISOString();
         time.dir = 'ltr';
         time.textContent = shown;
-        el.replaceChildren('آخر تحديث لأسعار الموقع: ', time);
+        el.replaceChildren(d.fallback ? 'أسعار احتياطية — آخر تحديث للأسعار: ' : 'آخر تحديث لأسعار الموقع: ', time);
       });
+    }
+    if (d.fallback) {
+      let bar = document.getElementById('priceFallbackBar');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'priceFallbackBar';
+        bar.setAttribute('dir', 'rtl');
+        bar.setAttribute('role', 'status');
+        bar.style.cssText = 'background:#fff7e0;color:#5a4600;border-bottom:1px solid #e8d9a8;padding:8px 12px;font-size:13px;line-height:1.6;text-align:center';
+        if (document.body) document.body.insertBefore(bar, document.body.firstChild);
+      }
+      bar.textContent = 'الأسعار المعروضة من آخر نسخة محفوظة' + (shown ? ' بتاريخ ' + shown : '') +
+        ' — لو محتاج تأكيد السعر كلّمنا على واتساب 01044880824';
     }
     applyLivePrices();
   }).catch(() => {});
@@ -1796,7 +1812,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       empty.innerHTML = '<div class="rv-empty">' +
         '<span class="rv-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 9h6M9 12.5h4" stroke-linecap="round"/></svg></span>' +
         '<div><h3>لسه مفيش تقييمات منشورة</h3><p>أول ما ييجي رأي من عميل حقيقي ومعتمد، هيظهر هنا بكلامه.</p></div>' +
-        '<a class="btn btn-outline" href="' + WA + '" target="_blank" rel="noopener noreferrer">ابعتلنا رأيك</a></div>';
+        '<a class="btn btn-outline" href="/review/">قيّم أوردرك</a></div>';
       hostHome.hidden = false;
       return;
     }
@@ -1818,7 +1834,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       if (slot) {
         slot.innerHTML = '<span class="rv-r1"><span class="stars" aria-hidden="true">' + stars(0) + '</span>' +
           '<span>لسه مفيش تقييمات للصنف ده</span>' +
-          '<a href="' + WA + '" target="_blank" rel="noopener noreferrer">لو جربته، ابعتلنا رأيك</a></span>';
+          '<a href="/review/?slug=' + encodeURIComponent(slug) + '">لو جربته، قيّمه</a></span>';
         slot.hidden = false;
       }
       return;
@@ -1880,12 +1896,17 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     document.head.appendChild(s);
   }
 
-  fetch('/data/reviews.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
-    d = d || {};
-    var ph = d.mode !== 'live';
-    var general = (d.general || []).filter(function (x) { return ok(x, ph); });
+  /* المصدر بقى D1: آراء متأكدة من أوردر مسلَّم ومعتمدة من اللوحة.
+     مفيش ملف تقييمات ثابت، ومفيش نماذج — اللي بيظهر حقيقي بس. */
+  var slugNow = hostPdp && hostPdp.getAttribute('data-slug');
+  var jobs = [fetch('/api/reviews', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })];
+  if (slugNow) jobs.push(fetch('/api/reviews?slug=' + encodeURIComponent(slugNow), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }));
+  Promise.all(jobs).then(function (res) {
+    var g = res[0] || {}, pg = res[1] || {};
+    var ph = false;
+    var general = (g.items || []).filter(function (x) { return ok(x, ph); });
     var bySlug = {};
-    Object.keys(d.bySlug || {}).forEach(function (k) { bySlug[k] = (d.bySlug[k] || []).filter(function (x) { return ok(x, ph); }); });
+    if (slugNow && (pg.items || []).length) bySlug[slugNow] = pg.items.filter(function (x) { return ok(x, ph); });
     if (FORCE_EMPTY) { general = []; bySlug = {}; }
     renderHome(general, ph);
     renderPdp(bySlug, ph);
