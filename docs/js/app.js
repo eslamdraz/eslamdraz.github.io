@@ -1,3 +1,40 @@
+/* رصد أخطاء المتصفح — بيتبعت أول ٥ أخطاء في الصفحة، من غير أي بيانات عميل.
+   الهدف: نعرف إن حاجة اتكسرت عند العميل قبل ما يتصل أو يسيب الموقع. */
+(function () {
+  try {
+    var sent = 0, seen = {};
+    function report(msg, src, line, col) {
+      if (sent >= 5 || !msg) return;
+      var key = String(msg).slice(0, 120) + '|' + (line || 0);
+      if (seen[key]) return;
+      seen[key] = 1; sent++;
+      try {
+        var body = JSON.stringify({
+          msg: String(msg).slice(0, 300),
+          src: String(src || '').slice(0, 200),
+          line: Number(line) || 0,
+          col: Number(col) || 0,
+          page: location.pathname
+        });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/js-error', new Blob([body], { type: 'application/json' }));
+        } else {
+          fetch('/api/js-error', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+    window.addEventListener('error', function (e) {
+      /* أخطاء تحميل الصور/الملفات مش أخطاء JS — بنسيبها */
+      if (e && e.target && e.target !== window && e.target.tagName) return;
+      report(e && e.message, e && e.filename, e && e.lineno, e && e.colno);
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) {
+      var r = e && e.reason;
+      report('unhandledrejection: ' + (r && (r.message || r)), '', 0, 0);
+    });
+  } catch (e) {}
+})();
+
 /* helpers الواتساب: معرّفين قبل أي رندر للكروت */
 window.drazWaSvg = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 004.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2zm5.8 14.02c-.24.68-1.4 1.3-1.93 1.35-.53.05-1.03.24-3.48-.72-2.95-1.16-4.8-4.22-4.94-4.42-.14-.2-1.17-1.56-1.17-2.98 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.78-.36.2 0 .39.01.56.01.18 0 .42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.09.2-.14.32-.28.49-.14.17-.29.38-.42.51-.14.14-.28.29-.12.57.16.28.72 1.19 1.55 1.93 1.06.95 1.96 1.24 2.24 1.38.28.14.44.12.6-.07.16-.19.7-.81.88-1.09.19-.28.38-.23.64-.14.26.09 1.65.78 1.94.92.28.14.47.21.54.33.07.12.07.68-.17 1.36z"/></svg>';
 window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + encodeURIComponent('السلام عليكم، عايز أطلب: ' + it.n + ' من موقع دراز للتجارة.'); };
