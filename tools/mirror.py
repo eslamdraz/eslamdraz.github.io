@@ -174,6 +174,38 @@ def fingerprint():
     return h.hexdigest()[:32]
 
 
+MIRROR_BANNER = """<div id="draz-mirror-bar" style="position:sticky;top:0;z-index:2147483000;background:#182040;color:#faf8f4;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;font-size:13px;line-height:1.5;padding:8px 12px;text-align:center;direction:rtl">
+النسخة الاحتياطية من موقع دراز للتجارة — الأسعار آخر تحديث وقت النسخ. الطلبات بتتبعت على واتساب:
+<a href="https://wa.me/201044880824" style="color:#C9A227;font-weight:700;text-decoration:none">اطلب على واتساب 01044880824</a>
+</div>"""
+
+
+def patch_html_banner():
+    """بانر النسخة الاحتياطية + لينك طلب على واتساب في كل صفحة HTML."""
+    n = 0
+    for dp, _dns, fs in os.walk(OUT):
+        for f in fs:
+            if not f.endswith('.html'):
+                continue
+            p = os.path.join(dp, f)
+            try:
+                s = open(p, encoding='utf-8').read()
+            except Exception:
+                continue
+            if 'draz-mirror-bar' in s:
+                continue
+            i = s.lower().find('<body')
+            if i < 0:
+                continue
+            j = s.find('>', i)
+            if j < 0:
+                continue
+            s = s[:j + 1] + MIRROR_BANNER + s[j + 1:]
+            open(p, 'w', encoding='utf-8').write(s)
+            n += 1
+    return n
+
+
 def patch_app_js():
     """زر الإرسال يروح واتساب بدل /api/order (مفيش سيرفر في النسخة دي)."""
     p = os.path.join(OUT, 'js', 'app.js')
@@ -229,6 +261,7 @@ def main():
     fill_missing()
     apis = fetch_apis()
     patch_app_js()
+    patch_html_banner()
 
     # بوابات السلامة: النسخة ما تحلش محل الشغالة غير لو السحب كامل
     prices = apis.get('/api/prices')
