@@ -10,6 +10,9 @@ TG_CHAT = os.environ.get('TELEGRAM_CHAT_ID', '')
 # قناة بديلة: نفس قناة تنبيهات الحارس (Apps Script alertTelegram) — بنستخدمها لو مفيش توكن بوت
 ALERT_URL = os.environ.get('ALERT_URL', '')
 ALERT_TOKEN = os.environ.get('ALERT_TOKEN', '')
+# قناة الحارس: POST /alert على وركر draz-watchdog — بيستخدم نفس env التوكن ويرجّع نتيجة الإرسال
+WATCHDOG_ALERT_URL = os.environ.get('WATCHDOG_ALERT_URL', '')
+WATCHDOG_ALERT_KEY = os.environ.get('WATCHDOG_ALERT_KEY', '')
 STATE = os.environ.get('MONITOR_STATE', 'monitor-state.json')
 
 CHECKS = [
@@ -28,6 +31,25 @@ def fetch(url, timeout=25):
         return r.status, r.read(200000)
 
 
+def alert_via_watchdog(text):
+    if not WATCHDOG_ALERT_URL or not WATCHDOG_ALERT_KEY:
+        return False
+    body = json.dumps({'key': WATCHDOG_ALERT_KEY, 'text': text[:1500]}).encode()
+    req = urllib.request.Request(WATCHDOG_ALERT_URL, data=body,
+                                 headers={'content-type': 'application/json', 'User-Agent': 'DRAZ-monitor/1.0'})
+    try:
+        with urllib.request.urlopen(req, timeout=25) as r:
+            d = json.loads(r.read().decode('utf-8', 'replace') or '{}')
+        if d.get('ok'):
+            print('alert delivered via watchdog, message_id=', d.get('message_id'))
+            return True
+        print('watchdog alert refused:', d.get('error'))
+        return False
+    except Exception as e:
+        print('watchdog alert failed:', e)
+        return False
+
+
 def alert_via_apps_script(text):
     if not ALERT_URL or not ALERT_TOKEN:
         return False
@@ -42,9 +64,13 @@ def alert_via_apps_script(text):
 
 
 def telegram(text):
-    if not TG_TOKEN or not TG_CHAT:
-        if alert_via_apps_script(text):
-            return True
+    if TG_TOKEN and TG_CHAT:
+        pass
+    elif alert_via_watchdog(text):
+        return True
+    elif alert_via_apps_script(text):
+        return True
+    else:
         print('no alert channel configured')
         return False
     body = json.dumps({'chat_id': TG_CHAT, 'text': text[:3500], 'disable_web_page_preview': True}).encode()
