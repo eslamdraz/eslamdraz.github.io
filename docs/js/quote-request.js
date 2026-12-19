@@ -143,6 +143,10 @@
         doneNoLine.hidden = true;
       }
       if (res.body.wa) waBtn.href = res.body.wa;
+      /* حدث عرض السعر (قرار ١٩/١٢) — اسمه quote_request وبيتعلم «مهم» بعد النشر */
+      try {
+        if (window.drazAnalytics) window.drazAnalytics.track('quote_request', { item_id: res.body.quote || '', currency: 'EGP' });
+      } catch (err) {}
       main.hidden = true;
       done.hidden = false;
       try { done.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {}

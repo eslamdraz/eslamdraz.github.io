@@ -21,6 +21,8 @@
     add_to_cart: 'AddToCart',
     begin_checkout: 'InitiateCheckout',
     generate_lead: 'Lead',
+    purchase: 'Purchase',
+    quote_request: 'Lead',
     whatsapp_click: 'Contact'
   };
 

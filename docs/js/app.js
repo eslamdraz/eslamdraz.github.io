@@ -1511,6 +1511,12 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       try { sessionStorage.setItem('draz_customer', JSON.stringify({ name: meta.name, phone: meta.phone, phone2: meta.phone2 || '', area: meta.area, t: Date.now() })); } catch (e) {}
       try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
       track('generate_lead', { item_id: order, item_name: 'order ' + order, value: total(), currency: 'EGP', quantity: count() });
+      /* purchase كمان (قرار ١٩/١٢): ده الحدث اللي إعلانات جوجل وميتا بتقراه.
+         الاتنين بيتبعتوا بنفس القيمة والعملة، فالتقارير متطابقة. */
+      track('purchase', {
+        transaction_id: order, value: total(), currency: 'EGP',
+        quantity: count(), items: cart.length
+      });
       /* زرار «تابع طلبك» بعد التأكيد: بياخد رقم الاستلام */
       const dtrack = document.getElementById('done-track');
       if (dtrack) dtrack.href = '/track/?order=' + encodeURIComponent(order) + (meta.phone ? '&phone=' + encodeURIComponent(String(meta.phone).replace(/\D/g, '')) : '');
