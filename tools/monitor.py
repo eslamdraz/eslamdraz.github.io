@@ -3,10 +3,13 @@
 """فحص خارجي مستقل (من GitHub، مش من كلاودفلير) للموقع والـAPI والنسخة الاحتياطية.
 بيبعت تنبيه على تليجرام لو أي حاجة وقعت. بيتشغل من workflow «monitor».
 """
-import json, os, sys, urllib.request, datetime
+import json, os, sys, urllib.parse, urllib.request, datetime
 
 TG_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
 TG_CHAT = os.environ.get('TELEGRAM_CHAT_ID', '')
+# قناة بديلة: نفس قناة تنبيهات الحارس (Apps Script alertTelegram) — بنستخدمها لو مفيش توكن بوت
+ALERT_URL = os.environ.get('ALERT_URL', '')
+ALERT_TOKEN = os.environ.get('ALERT_TOKEN', '')
 STATE = os.environ.get('MONITOR_STATE', 'monitor-state.json')
 
 CHECKS = [
@@ -25,9 +28,24 @@ def fetch(url, timeout=25):
         return r.status, r.read(200000)
 
 
+def alert_via_apps_script(text):
+    if not ALERT_URL or not ALERT_TOKEN:
+        return False
+    u = ALERT_URL + ('&' if '?' in ALERT_URL else '?') + 'ad=alertTelegram&k=' + urllib.parse.quote(ALERT_TOKEN) + '&text=' + urllib.parse.quote(text[:1500])
+    try:
+        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'DRAZ-monitor/1.0'}), timeout=25) as r:
+            body = r.read().decode('utf-8', 'replace')
+        return '"ok":true' in body.replace(' ', '') or 'ok:true' in body.replace(' ', '')
+    except Exception as e:
+        print('apps-script alert failed:', e)
+        return False
+
+
 def telegram(text):
     if not TG_TOKEN or not TG_CHAT:
-        print('no telegram creds')
+        if alert_via_apps_script(text):
+            return True
+        print('no alert channel configured')
         return False
     body = json.dumps({'chat_id': TG_CHAT, 'text': text[:3500], 'disable_web_page_preview': True}).encode()
     req = urllib.request.Request('https://api.telegram.org/bot' + TG_TOKEN + '/sendMessage', data=body,
