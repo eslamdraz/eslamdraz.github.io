@@ -173,27 +173,24 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
      الودجت بتحمّل مع الصفحة مش عند الضغط، فالتوكن بيكون جاهز والعميل بيكمّل
      بياناته. عند الإرسال بنستنى ٦ ثواني بالكتير لو لسه مش جاهز، وبعدها بنبعت
      من غير توكن والسيرفر هو اللي يقرر — ما بنحبسش عميل حقيقي على نت بطيء. */
-  /* الودجت بتركّب من /js/turnstile.js?v=a8724578'') : ''; } catch (e) { return ''; } }
-  async function tsWait(ms) { try { return tsReady() ? (await window.DRAZ_TS.wait(ms || 6000)) : ''; } catch (e) { return ''; } }
-  function tsReset() { try { if (tsReady()) window.DRAZ_TS.reset(); } catch (e) {} }
-  async function tsFresh(ms) { try { return tsReady() ? (await window.DRAZ_TS.fresh(ms || 6000)) : ''; } catch (e) { return ''; } }
+  /* الودجت بتركّب من /js/turnstile.js?v=a8724578 — الملف ده هو اللي بيحمّل سكربت كلاودفلير
+     ويركّب الودجت. app.js بيقرا التوكن بس، ومبيديش أي أمر تركيب. */
+  const tsOK = () => !!(window.DRAZ_TS && typeof window.DRAZ_TS.token === 'function');
+  function tsToken() { try { return tsOK() ? (window.DRAZ_TS.token() || '') : ''; } catch (e) { return ''; } }
+  async function tsWait(ms) { try { return tsOK() ? (await window.DRAZ_TS.wait(ms || 6000)) : ''; } catch (e) { return ''; } }
+  function tsReset() { try { if (tsOK()) window.DRAZ_TS.reset(); } catch (e) {} }
+  async function tsFresh(ms) { try { return tsOK() ? (await window.DRAZ_TS.fresh(ms || 6000)) : ''; } catch (e) { return ''; } }
+  /* التوكن بيموت بعد ٥ دقايق — بنجدده كل ٤ دقايق وهو ظاهر، ولما العميل يرجع للتاب. */
   setInterval(() => {
     if (document.visibilityState !== 'visible') return;
-    if (!tsReady()) return;
+    if (!tsOK()) return;
     tsReset();
   }, 240000);
-  window.addEventListener('pageshow', (ev) => {
-    if (!ev.persisted) return;
-    tsWidget = null; tsLoading = false;
-    tsReset(); try { tsMount(); } catch (e) {}
-  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     if (tsToken()) return;
-    tsReset(); try { tsMount(); } catch (e) {}
+    tsReset();
   });
-  document.addEventListener('DOMContentLoaded', tsMount);
-  if (document.readyState !== 'loading') tsMount();
 
   /* ---- إعادة المحاولة التلقائية ----
      قطع نت لحظي كان بيدّي العميل رسالة فشل وهو ممكن يسيب الطلب. دلوقتي ٣ محاولات
