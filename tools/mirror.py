@@ -239,6 +239,43 @@ def patch_app_js():
     return 'patched'
 
 
+def canonicalize_assets():
+    """الأصول بقت بأسماء مبصومة (app.<hash>.js و styles.<hash>.css).
+    بنحوّلها للاسم الثابت اللي باقي السكربت بيدوّر عليه، وبنصلّح كل الإشارات
+    في الصفحات والأصول. من غير كده النسخة بتفشل وبتضيع."""
+    pairs = []
+    js_dir = os.path.join(OUT, 'js')
+    if os.path.isdir(js_dir):
+        for f in sorted(os.listdir(js_dir)):
+            if re.fullmatch(r'app\.[0-9a-f]{6,12}\.js', f) and not os.path.exists(os.path.join(js_dir, 'app.js')):
+                os.replace(os.path.join(js_dir, f), os.path.join(js_dir, 'app.js'))
+                pairs.append((f, 'app.js'))
+    if os.path.isdir(OUT):
+        for f in sorted(os.listdir(OUT)):
+            if re.fullmatch(r'styles\.[0-9a-f]{6,12}\.css', f) and not os.path.exists(os.path.join(OUT, 'styles.css')):
+                os.replace(os.path.join(OUT, f), os.path.join(OUT, 'styles.css'))
+                pairs.append((f, 'styles.css'))
+    if not pairs:
+        return 0
+    n = 0
+    for dp, _dn, fs in os.walk(OUT):
+        for f in fs:
+            if not f.endswith(('.html', '.css', '.js', '.json', '.webmanifest')):
+                continue
+            fp = os.path.join(dp, f)
+            try:
+                t = open(fp, encoding='utf-8', errors='replace').read()
+            except Exception:
+                continue
+            o = t
+            for old, new in pairs:
+                t = t.replace(old, new)
+            if t != o:
+                open(fp, 'w', encoding='utf-8').write(t)
+                n += 1
+    return n
+
+
 def main():
     global OUT
     real_out = OUT
@@ -259,6 +296,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     crawl()
     fill_missing()
+    canonicalize_assets()
     apis = fetch_apis()
     patch_app_js()
     patch_html_banner()
