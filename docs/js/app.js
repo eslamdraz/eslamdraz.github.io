@@ -173,7 +173,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
      الودجت بتحمّل مع الصفحة مش عند الضغط، فالتوكن بيكون جاهز والعميل بيكمّل
      بياناته. عند الإرسال بنستنى ٦ ثواني بالكتير لو لسه مش جاهز، وبعدها بنبعت
      من غير توكن والسيرفر هو اللي يقرر — ما بنحبسش عميل حقيقي على نت بطيء. */
-  /* الودجت بتركّب من /js/turnstile.js?v=a8724578 — الملف ده هو اللي بيحمّل سكربت كلاودفلير
+  /* الودجت بتركّب من ملف turnstile المستقل: هو اللي بيحمّل سكربت كلاودفلير
      ويركّب الودجت. app.js بيقرا التوكن بس، ومبيديش أي أمر تركيب. */
   const tsOK = () => !!(window.DRAZ_TS && typeof window.DRAZ_TS.token === 'function');
   function tsToken() { try { return tsOK() ? (window.DRAZ_TS.token() || '') : ''; } catch (e) { return ''; } }
@@ -2109,6 +2109,7 @@ function logoInfo() {
     b.classList.add('is-added');
     setTimeout(function () { b.classList.remove('is-added'); }, 900);
     if (!logoInfo()) {
+      // eslint-disable-next-line no-undef -- الحماية typeof: toast معرّفة في سكوب تاني، والنداء ده آمن
       try { if (typeof toast === 'function') toast('الصنف اتضاف — لو عندك لوجو جاهز ارفعه من خانة اللوجو (اختياري)'); } catch (e) {}
     }
   });

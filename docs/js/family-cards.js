@@ -111,8 +111,6 @@
           if (sel) sel.focus();
         });
         show(0);
-        /* بعد التبديل الزرار بيرجع للكارت الجديد، والاختيار بيفضل على حاله */
-        bar.addEventListener('change', function () { shown = shown; });
       });
     })
     .catch(function () { /* مفيش تجميع: الصفحة بتفضل زي ما هي */ });
