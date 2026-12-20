@@ -25,10 +25,11 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/assets/fonts/plex-400-1.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=c66d8e6f">
+<link rel="stylesheet" href="/styles.css" integrity="sha384-2aewo45OMMWH5yG7XYRVCDJPc8pSgxVRduuJTqnKqXAI8kJy85T31fJ9audJxR1N" crossorigin="anonymous">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "راجع طلبك | دراز للتجارة", "url": "https://drazfortrade.com/order/", "inLanguage": "ar-EG", "isPartOf": {"@type": "WebSite", "name": "DRAZ FOR TRADE", "url": "https://drazfortrade.com/"}}</script>
-  <script defer src="/js/analytics-lazy.js?v=b90ebb94"></script>
+  <script defer src="/js/analytics-lazy.b90ebb94.js"></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://drazfortrade.com/#store", "name": "دراز للتجارة", "alternateName": "DRAZ FOR TRADE", "url": "https://drazfortrade.com/", "telephone": "+201044880824", "foundingDate": "2018", "address": {"@type": "PostalAddress", "streetAddress": "٣ عمارات المستقبل، شارع بن سلامة متفرع من مصطفى كامل، الساعة", "addressLocality": "الإسكندرية", "addressRegion": "الإسكندرية", "addressCountry": "EG"}, "areaServed": [{"@type": "City", "name": "الإسكندرية"}, {"@type": "Country", "name": "Egypt"}], "priceRange": "يختلف حسب الصنف، الأسعار بالجنيه المصري"}</script>
+<meta name="draz-build" content="80706bb8">
 </head>
 <body><div id="draz-mirror-bar" style="position:sticky;top:0;z-index:2147483000;background:#182040;color:#faf8f4;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;font-size:13px;line-height:1.5;padding:8px 12px;text-align:center;direction:rtl">
 النسخة الاحتياطية من موقع دراز للتجارة — الأسعار آخر تحديث وقت النسخ. الطلبات بتتبعت على واتساب:
@@ -107,7 +108,7 @@
     <a class="btn print-head__cta" href="/print/">شوف قسم الطباعة والأسعار</a>
   </section>
   <div class="container">
-    <div class="section-head" style="margin-top:16px"><div><h1>راجع طلبك</h1><p>اكتب بياناتك وابعت الطلب. بعد التسجيل هيظهر رقم استلام مبدئي. بنراجع الطلب ونأكد معاك الأسعار على واتساب. </p></div></div>
+    <div class="section-head" style="margin-top:16px"><div><h1>راجع طلبك</h1><p id="order-lead" data-empty="سلتك فاضية — اختار أصنافك من الكتالوج الأول وبعدين ارجع هنا تكتب بياناتك.">اكتب بياناتك وابعت الطلب. بعد التسجيل هيظهر رقم استلام مبدئي. بنراجع الطلب ونأكد معاك الأسعار على واتساب. </p></div></div>
 
     <style>
   .done-state{margin:10px 0 0;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.7;font-weight:700}
@@ -156,6 +157,10 @@
             <div class="field" id="f-area"><label for="o-area">المنطقة / العنوان <span class="req">*</span></label><input id="o-area" aria-label="العنوان بالتفصيل" type="text" autocomplete="street-address" maxlength="120" placeholder="مثال: سموحة — شارع فوزي معاذ"><span class="err">اكتب العنوان</span></div>
           </div>
           <div class="field"><label for="o-notes">ملاحظات</label><textarea id="o-notes" aria-label="ملاحظات على الطلب (اختياري)" maxlength="300" placeholder="وقت مناسب للتوصيل، تفاصيل إضافية..."></textarea></div>
+          <div class="two-col">
+            <div class="field"><label for="o-place">اسم الكافيه أو المطعم <span class="hint-inline">(اختياري)</span></label><input id="o-place" aria-label="اسم الكافيه أو المطعم (اختياري)" type="text" maxlength="60" autocomplete="organization" placeholder="اسم المكان لو الطلب لنشاط"></div>
+            <div class="field"><label for="o-when">موعد التسليم المفضل <span class="hint-inline">(اختياري)</span></label><select id="o-when" aria-label="موعد التسليم المفضل (اختياري)"><option value="" selected>اختار الموعد</option><option value="في أقرب وقت">في أقرب وقت</option><option value="صباحًا">صباحًا</option><option value="بعد الظهر">بعد الظهر</option><option value="مساءً">مساءً</option></select></div>
+          </div>
           <div class="field" id="order-logo-field">
             <label>لوجو الطباعة <span class="hint-inline">(اختياري — PDF فقط، أقصى حجم 20 ميجا)</span></label>
             <div class="logo-box logo-box--order" id="order-logo-box" data-state="empty">
@@ -194,8 +199,18 @@
         <div id="order-summary"></div>
         <div class="summary-row" id="order-logo" hidden><span>لوجو الطباعة</span><b><a id="order-logo-link" href="#" target="_blank" rel="noopener"><span id="order-logo-name"></span></a></b></div>
         <p class="logo-warn" id="order-logo-warn" hidden>في أصناف طباعة في طلبك ومحتاجة ملف اللوجو — ارفع ملف PDF من خانة اللوجو اللي فوق قبل ما تبعت الطلب.</p>
+        <div data-disc-rows></div>
         <div class="summary-row" id="order-gross-row" hidden><span>الإجمالي الأساسي</span><b id="order-gross">0 جنيه</b></div>
-        <div class="summary-row is-off" id="order-save-row" hidden><span>خصم 10٪</span><b id="order-save">0 جنيه</b></div>
+        <div class="summary-row is-off" id="order-save-row" hidden><span>إجمالي الخصم</span><b id="order-save">0 جنيه</b></div>
+        <div class="coupon-box" data-coupon-box>
+          <label class="coupon-label" for="order-coupon">كود الخصم</label>
+          <div class="coupon-row">
+            <input id="order-coupon" data-coupon-code type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="اكتب الكود هنا">
+            <button type="button" class="btn btn-ghost btn-sm" data-coupon-apply>تطبيق</button>
+          </div>
+          <p class="coupon-msg" data-coupon-msg role="status"></p>
+          <button type="button" class="text-button coupon-clear" data-coupon-clear hidden>شيل الكود</button>
+        </div>
         <div class="summary-total"><span>الإجمالي</span><b id="order-total">0 جنيه</b></div>
         <p class="delivery-note" id="delivery-note">التوصيل بيتحدد على واتساب حسب المحافظة — مفيش حد أدنى للطلب.</p>
         <div class="order-no"><span>رقم مؤقت — بيتأكد بعد الإرسال</span><b id="order-no" class="ltr-code">—</b><span class="order-no-hint">ده مش رقم طلب. رقم الاستلام الحقيقي بيظهر بعد ما السيرفر يسجل الطلب.</span></div>
@@ -290,10 +305,10 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script defer src="/js/offer.js?v=0424797f"></script>
-<script defer src="/js/product-images.js?v=be506fdb"></script>
-<script src="/js/turnstile.js?v=a8724578" defer></script>
-<script src="/js/app.js?v=cd382985" defer></script>
+<script defer src="/js/offer.0424797f.js"></script>
+<script defer src="/js/product-images.be506fdb.js"></script>
+<script src="/js/turnstile.a8724578.js" integrity="sha384-yyCjC/PXtwJXPJK2vBMSNmXwWzo4oONYJHdx+0zOQpHMda/iXbtGnGzB/SCl+pGw" crossorigin="anonymous" defer></script>
+<script src="/js/app.js" integrity="sha384-XdUKOqnni++jnEeUvPHtUSShjtR2dvFN18uiuYQCBlyXfeoNNo8Z80gqjq7/vLYC" crossorigin="anonymous" defer></script>
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"5bb758e8d1f94dbfb60e74569b9f719e"}'></script>
 </body>
 </html>

@@ -2,13 +2,7 @@
   var form = document.getElementById('trackForm');
   var out = document.getElementById('trackOut');
   var input = document.getElementById('trackOrder');
-  var phoneInput = document.getElementById('trackPhone');
-  var paneOrder = document.getElementById('paneOrder');
-  var panePhone = document.getElementById('panePhone');
-  var tabOrder = document.getElementById('tabOrder');
-  var tabPhone = document.getElementById('tabPhone');
   var WA = 'https://wa.me/201044880824';
-  var mode = 'order';
   var lastOrder = '';
   /* مفتاح «اطلب نفس الأوردر تانى»: مقفول لحد ما تسليم السلة يشتغل ويتأكد من طلب حقيقي */
   /* مفتوح: اتأكد من طلب حقيقي إن الأصناف والمقاسات والكميات بتوصل /order/ بأسعار النهاردة */
@@ -52,25 +46,6 @@
     return arNum(v) + ' صنف';
   }
   function arNum(n) { return String(n == null ? '' : n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[Number(d)]; }); }
-
-  /* ---------- التابات: رقم الطلب / رقم الموبايل ---------- */
-  function setMode(m) {
-    mode = m === 'phone' ? 'phone' : 'order';
-    var on = mode === 'phone';
-    paneOrder.hidden = on;
-    panePhone.hidden = !on;
-    tabOrder.classList.toggle('is-on', !on);
-    tabPhone.classList.toggle('is-on', on);
-    tabOrder.setAttribute('aria-selected', String(!on));
-    tabPhone.setAttribute('aria-selected', String(on));
-    out.hidden = true;
-    out.innerHTML = '';
-    (on ? phoneInput : input).focus();
-  }
-  if (tabOrder && tabPhone) {
-    tabOrder.addEventListener('click', function () { setMode('order'); });
-    tabPhone.addEventListener('click', function () { setMode('phone'); });
-  }
 
   /* ---------- خط الحالة: ٥ خطوات من حالات اللوحة ---------- */
   function stepsHtml(steps) {
@@ -247,42 +222,8 @@
     });
   }
 
-  /* ---------- قايمة طلبات رقم الموبايل ---------- */
-  function showPhone(phone) {
-    out.hidden = false;
-    out.innerHTML = '<p class="track-muted">بندور على طلباتك…</p>';
-    fetch('/api/order-status?phone=' + encodeURIComponent(String(phone || '').trim()), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (!d || !d.ok || !Array.isArray(d.orders)) {
-          out.innerHTML = '<p class="track-error">' + esc((d && d.error) || 'مفيش طلبات بالرقم ده') + '</p>';
-          return;
-        }
-        var html = '<div class="track-card"><p class="track-big">طلباتك</p>' +
-          '<p class="track-note" style="margin:0 0 12px;padding:0;border:0">' + itemsAr(d.orders.length).replace('صنف','طلب').replace('أصناف','طلبات') + ' مسجلة بالرقم ده</p>' +
-          '<div class="track-list">' + d.orders.map(function (o) {
-            return '<div class="track-item"><div><div class="no" dir="ltr">' + esc(o.order) + '</div>' +
-              '<div class="meta">' + esc(dmy(o.ordered_on)) + ' · ' + esc(STATUS_LABEL[o.status] || '') +
-              (o.items_count ? ' · ' + itemsAr(o.items_count) : '') + '</div></div>' +
-              '<button type="button" data-order="' + esc(o.order) + '">اعرض الحالة</button></div>';
-          }).join('') + '</div></div>';
-        out.innerHTML = html;
-      })
-      .catch(function () { out.innerHTML = '<p class="track-error">مش قادرين نجيب طلباتك دلوقتي. جرّب تاني أو كلّمنا على واتساب.</p>'; });
-  }
-
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (mode === 'phone') {
-      var ph = (phoneInput.value || '').trim();
-      if (!/^(\+?20)?0?1[0125]\d{8}$/.test(ph.replace(/[\s-]/g, ''))) {
-        out.hidden = false;
-        out.innerHTML = '<p class="track-error">اكتب رقم موبايل صح (١١ رقم يبدأ بـ010 أو 011 أو 012 أو 015).</p>';
-        return;
-      }
-      showPhone(ph);
-      return;
-    }
     var order = (input.value || '').trim().toUpperCase();
     if (!order) {
       out.hidden = false;
@@ -296,7 +237,6 @@
   out.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('button[data-order]') : null;
     if (!b) return;
-    setMode('order');
     input.value = b.getAttribute('data-order') || '';
     showOrder(input.value);
   });
@@ -359,12 +299,10 @@
       });
   });
 
-  /* رابط مباشر: /track/?order=DRZ-… أو /track/?phone=01… */
+  /* رابط مباشر: /track/?order=DRZ-… (+ ?phone= للتأكيد لو حبيت) */
   try {
     var q = new URLSearchParams(location.search);
     var qo = q.get('order');
-    var qp = q.get('phone');
     if (qo) { input.value = qo.toUpperCase(); showOrder(qo, q.get('phone') || ''); }
-    else if (qp) { setMode('phone'); phoneInput.value = qp; showPhone(qp); }
   } catch (e) {}
 })();

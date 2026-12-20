@@ -778,7 +778,32 @@ body.nav-open{overflow:hidden}
 .cpline-body{flex:1;min-width:0}
 .cpline-name{font-weight:800;color:#182040;text-decoration:none;display:block;line-height:1.35}
 .cpline-meta{display:block;color:#6B6B6B;font-size:12.5px;margin-top:2px}
-.cpline-actions{display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:wrap}
+.cpline-actions{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+/* (٢٠/١٢) الأرقام ليها سطرها لوحدها — مفيش رقم فوق أو جنب زرار بيتداس */
+.cpline-unit{display:block;margin-top:4px;font-size:13.5px;font-weight:700;color:#4A5568}
+.cpline-sum{margin-top:14px;padding-top:12px;border-top:1px dashed rgba(24,32,64,.14);font-size:15.5px;font-weight:800;color:#182040}
+.cpline-sum b{font-weight:900;font-size:17px}
+/* (٢٠/١٢) الشكل اللي صاحب الشغل اختاره: الكمية والإجمالي جوه كبسولة واحدة بينهم خط رفيع */
+.cpline-pill{display:inline-flex;align-items:center;margin-top:14px;border:1px solid var(--line);border-radius:999px;background:#fff;overflow:hidden;max-width:100%;box-sizing:border-box}
+.cpline-pill .line-qty{flex:0 0 auto}
+.cpline-pill .cpline-total{flex:0 1 auto;min-width:0}
+/* الحالة القصوى (أرقام طويلة): الكبسولة تضيّق أزرارها وحوافها بدل ما الرقم يتقص */
+.cpline-pill.is-tight .line-qty button{min-width:32px;min-height:40px;font-size:16px}
+.cpline-pill.is-tight .line-qty span{min-width:26px;font-size:14px}
+.cpline-pill.is-tight .cpline-total{padding:0 12px}
+.cpline-pill.is-tight .cpline-pill-div{margin:9px 0}
+/* (٢٠/١٢) شارة الخصم على كارت الصنف + سطر «كان … جنيه» — الشكل اللي اتختار */
+.card-disc-badge{position:absolute;top:8px;left:8px;z-index:2;background:#C9A227;color:#182040;font-weight:900;font-size:11.5px;line-height:1;padding:5px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(24,32,64,.18);white-space:nowrap}
+.card-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 5px}
+.card-was{font-size:11px;color:#8A8A8A;white-space:nowrap}
+.card-was s{text-decoration:line-through}
+.card-media{position:relative}
+.cpline-pill .line-qty{border:0;border-radius:0;margin:0;height:auto;background:transparent}
+.cpline-pill .line-qty button{min-width:40px;min-height:42px;font-size:18px}
+.cpline-pill .line-qty span{min-width:34px;font-size:15px;font-weight:900}
+.cpline-pill-div{width:1px;align-self:stretch;margin:9px 0;background:rgba(24,32,64,.16);flex:0 0 auto}
+.cpline-pill .cpline-total{padding:0 14px;font-size:15px;font-weight:900;color:#182040;white-space:nowrap}
+.cpline .cpline-del{margin-top:10px}
 .cpline-actions .line-qty{flex:0 0 auto}
 .cpline .line-qty{flex:0 0 auto}
 .cpline-del{color:#9B2C2C;font-size:13px;font-weight:700;background:none;border:0;padding:0;cursor:pointer;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center}
@@ -847,6 +872,17 @@ body.nav-open{overflow:hidden}
 .card-offer{position:absolute;bottom:8px;inset-inline-end:8px;background:#0A0A0A;color:#FAF8F4;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;z-index:3;letter-spacing:.2px}
 .pdp-offer{display:inline-flex;align-items:center;gap:6px;background:#0A0A0A;color:#FAF8F4;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;margin-top:10px}
 .summary-row.is-off b{color:#0A0A0A}
+/* كود الخصم في السلة وصفحة الطلب (٢٠/١٢) */
+.coupon-box{margin:12px 0 4px;padding:10px 12px;border:1.5px dashed var(--line);border-radius:12px;background:#fff}
+.coupon-label{display:block;font-size:13px;font-weight:800;color:var(--navy);margin-bottom:6px}
+.coupon-row{display:flex;gap:8px;align-items:stretch}
+.coupon-row input{flex:1 1 0;width:0;min-width:0;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:15px;letter-spacing:.06em;text-transform:uppercase;background:#fff}
+.coupon-row input:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+.coupon-row .btn{flex:0 0 auto;white-space:nowrap}
+.coupon-msg{margin:6px 0 0;font-size:13px;font-weight:700;color:#9A2B2B;min-height:0}
+.coupon-msg:empty{display:none}
+.coupon-msg.ok{color:#1E6B3A}
+.coupon-clear{margin-top:6px;font-size:13px}
 .summary-row.is-off b s{color:var(--muted);font-weight:600}
 .sum-line-off{color:var(--muted);font-size:12.5px}
 .sum-save{color:#0A0A0A;font-weight:800}

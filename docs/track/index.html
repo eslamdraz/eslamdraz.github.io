@@ -25,9 +25,9 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/assets/fonts/plex-400-1.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=c66d8e6f">
+<link rel="stylesheet" href="/styles.css" integrity="sha384-2aewo45OMMWH5yG7XYRVCDJPc8pSgxVRduuJTqnKqXAI8kJy85T31fJ9audJxR1N" crossorigin="anonymous">
 
-  <script defer src="/js/analytics-lazy.js?v=b90ebb94"></script>
+  <script defer src="/js/analytics-lazy.b90ebb94.js"></script>
   
 <style>
 .track-form{margin:0 0 24px;max-width:620px}
@@ -75,7 +75,8 @@
 .track-lines li:last-child{border-bottom:0}
 .track-lines .q{color:var(--muted);white-space:nowrap}
 @media (max-width:520px){.track-step .lbl{font-size:11px}.track-step .when{display:none}}
-</style></head>
+</style><meta name="draz-build" content="80706bb8">
+</head>
 <body><div id="draz-mirror-bar" style="position:sticky;top:0;z-index:2147483000;background:#182040;color:#faf8f4;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;font-size:13px;line-height:1.5;padding:8px 12px;text-align:center;direction:rtl">
 النسخة الاحتياطية من موقع دراز للتجارة — الأسعار آخر تحديث وقت النسخ. الطلبات بتتبعت على واتساب:
 <a href="https://wa.me/201044880824" style="color:#C9A227;font-weight:700;text-decoration:none">اطلب على واتساب 01044880824</a>
@@ -143,30 +144,18 @@
   <section class="page-head">
     <div class="container">
       <h1>تابع طلبك</h1>
-      <p class="lead">اكتب رقم الطلب اللي ظهرلك بعد الإرسال (زي DRZ-261215-ABCD)، أو رقم الموبايل اللي طلبت بيه، وشوف طلبك وصل لفين.</p>
+      <p class="lead">اكتب رقم الطلب اللي ظهرلك بعد الإرسال (زي DRZ-261215-ABCD)، وهنطلب منك تأكيد آخر ٤ أرقام من الموبايل اللي طلبت بيه، وبعدها تشوف طلبك وصل لفين.</p>
     </div>
   </section>
   <section class="container section">
     <h2>حالة الطلب</h2>
-    <div class="track-tabs" role="tablist" aria-label="طريقة البحث">
-      <button type="button" class="track-tab is-on" id="tabOrder" role="tab" aria-selected="true" aria-controls="paneOrder" data-mode="order">برقم الطلب</button>
-      <button type="button" class="track-tab" id="tabPhone" role="tab" aria-selected="false" aria-controls="panePhone" data-mode="phone">برقم الموبايل</button>
-    </div>
     <form class="track-form" id="trackForm" autocomplete="off" novalidate>
-      <div class="track-pane" id="paneOrder">
+      <div class="track-pane">
         <label for="trackOrder">رقم الطلب</label>
         <div class="track-row">
           <input id="trackOrder" name="order" type="text" inputmode="text" placeholder="DRZ-000000-XXXX" autocomplete="off" spellcheck="false">
           <button class="btn btn-primary" type="submit">اعرض الطلب</button>
         </div>
-      </div>
-      <div class="track-pane" id="panePhone" hidden>
-        <label for="trackPhone">رقم الموبايل اللي طلبت بيه</label>
-        <div class="track-row">
-          <input id="trackPhone" name="phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel" maxlength="16">
-          <button class="btn btn-primary" type="submit">اعرض طلباتي</button>
-        </div>
-        <p class="track-hint">بنجيب الطلبات المسجلة بالرقم ده بس، ومن غير أي بيانات شخصية.</p>
       </div>
     </form>
     <div id="trackOut" class="track-out" hidden aria-live="polite"></div>
@@ -247,10 +236,10 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script defer src="/js/offer.js?v=0424797f"></script>
-<script defer src="/js/product-images.js?v=be506fdb"></script>
-<script src="/js/app.js?v=cd382985" defer></script>
+<script defer src="/js/offer.0424797f.js"></script>
+<script defer src="/js/product-images.be506fdb.js"></script>
+<script src="/js/app.js" integrity="sha384-XdUKOqnni++jnEeUvPHtUSShjtR2dvFN18uiuYQCBlyXfeoNNo8Z80gqjq7/vLYC" crossorigin="anonymous" defer></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"5bb758e8d1f94dbfb60e74569b9f719e"}'></script>
-<script src="/js/track.js?v=29593782" defer></script>
+<script src="/js/track.d8305b4e.js" integrity="sha384-FW+YfspWu/TcwJFGOTa786xMFjAp46PRtXgI8jXxOrXmrjY1EszDKVzJyRGG0Vb9" crossorigin="anonymous" defer></script>
 </body>
 </html>

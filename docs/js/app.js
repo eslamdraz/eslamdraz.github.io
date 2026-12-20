@@ -221,11 +221,14 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       order: meta.order, name: meta.name, phone: meta.phone, phone2: meta.phone2 || '', gov: meta.gov || '',
       email: meta.email || '',
       area: meta.area || '', notes: meta.notes || '', items: items, hp: meta.hp || '',
+      place: meta.place || '', when: meta.when || '',
       logoKey: (typeof logoInfo === 'function' && logoInfo()) ? logoInfo().key : '',
       logoName: (typeof logoInfo === 'function' && logoInfo()) ? logoInfo().name : '',
       sub: subId(), ts: ts || '', t0: FORM_T0,
       /* الإجمالي اللي العميل شايفه على الشاشة — السيرفر بيرفض لو حسابه اختلف */
       shown_total: total(),
+      /* كود الخصم اللي العميل كتبه — السيرفر بيتحقق منه ويحسبه بنفسه */
+      code: COUPON,
       /* مفتاح الطلب — السيرفر بيرجّع نفس الطلب لو المفتاح ده وصله تاني */
       idem: meta.idem || ''
     };
@@ -281,19 +284,118 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
      مفيش أي حساب خصم في المتصفح، ومفيش لحظة يظهر فيها سعر كامل لصنف عليه خصم. */
   const eff = i => (typeof i.ep === 'number' ? i.ep : i.p);
   const pctOf = i => (i.pc || 0);
-  const isOff = i => eff(i) < i.p;
-  const unitPrice = i => eff(i);
-  const lineTotal = i => round2(unitPrice(i) * i.q);
-  const gross = () => round2(cart.reduce((a, i) => a + round2(i.p * i.q), 0));
-  const total = () => round2(cart.reduce((a, i) => a + lineTotal(i), 0));
-  const savedAmount = () => gross() - total();
-  const pricePair = (i, qty) => isOff(i)
-    ? `<s class="price-was">${money2(i.p * qty)}</s> <span class="price-off">${money2(eff(i) * qty)}</span>`
-    : money2(eff(i) * qty);
   const keyOf = i => i.s + '|' + i.v + '|' + i.u;
   /* أقل كمية للصنف: بتيجي من صفحة /print/ مع السطر (mn). السلة القديمة اللي اتحفظت
      قبل التغيير مفيهاش mn، فبتتعامل كأنها ١ وبتفضل شغالة زي ما هي. */
   const minOf = i => Math.max(1, Math.floor(Number(i && i.mn) || 1));
+
+  /* ---------------- عرض سعر السلة + كود الخصم (٢٠/١٢) ----------------
+     بعد أي تغيير في السلة بنسأل /api/quote، والرد هو الأرقام اللي بتتعرض:
+     سعر السطر بعد شريحة الكمية، وخصم إجمالي السلة، وكود الخصم. نفس الدالة دي
+     هي اللي /api/order بيحسب بيها، فالإجمالي اللي على الشاشة هو اللي بيتسجل.
+     لو النداء فشل بنرجع لحساب الصفحة العادي (نفس اللي كان قبل الخصومات). */
+  const COUPON_KEY = 'draz_coupon';
+  let COUPON = '';
+  try { COUPON = String(sessionStorage.getItem(COUPON_KEY) || '').toUpperCase(); } catch (e) {}
+  let QUOTE = null;
+  let paintingQuote = false;
+  const qsig = () => cart.map(i => keyOf(i) + ':' + i.q).join(',') + '|' + COUPON;
+  const quoteOk = () => !!(QUOTE && QUOTE.sig === qsig());
+  const quoteLine = i => {
+    if (!quoteOk()) return null;
+    const l = QUOTE.lines[keyOf(i)];
+    return (l && typeof l.price === 'number' && l.price > 0) ? l : null;
+  };
+  const unitPrice = i => { const q = quoteLine(i); return q ? q.price : eff(i); };
+  const isOff = i => unitPrice(i) < i.p;
+  const lineTotal = i => round2(unitPrice(i) * i.q);
+  const gross = () => round2(cart.reduce((a, i) => a + round2(i.p * i.q), 0));
+  const localTotal = () => round2(cart.reduce((a, i) => a + lineTotal(i), 0));
+  const total = () => (quoteOk() ? QUOTE.total : localTotal());
+  const savedAmount = () => round2(gross() - total());
+  const pricePair = (i, qty) => isOff(i)
+    ? `<s class="price-was">${money2(i.p * qty)}</s> <span class="price-off">${money2(unitPrice(i) * qty)}</span>`
+    : money2(unitPrice(i) * qty);
+
+  let quoteSeq = 0, quoteTimer = 0;
+  function refreshQuote(now) {
+    clearTimeout(quoteTimer);
+    const go = () => {
+      if (!cart.length) { QUOTE = null; paintQuote(); return; }
+      const sig = qsig();
+      const seq = ++quoteSeq;
+      fetch('/api/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: cart.map(i => ({ s: i.s, v: i.v, u: i.u, q: i.q })), code: COUPON })
+      }).then(r => r.json().catch(() => null)).then(d => {
+        if (seq !== quoteSeq) return;
+        if (!d || !d.ok) { QUOTE = null; }
+        else {
+          const lines = {};
+          (d.lines || []).forEach(l => { lines[l.k] = l; });
+          QUOTE = {
+            sig, total: d.total, subtotal: d.subtotal, lines,
+            cart_disc: d.cart_disc || null, coupon: d.coupon || null,
+            coupon_state: d.coupon_state || 'none', coupon_msg: d.coupon_msg || '',
+            disc_lines: d.disc_lines || []
+          };
+        }
+        paintQuote();
+      }).catch(() => { if (seq === quoteSeq) { QUOTE = null; paintQuote(); } });
+    };
+    if (now) return go();
+    quoteTimer = setTimeout(go, 300);
+  }
+  /* الرسم بعد وصول العرض من غير ما نعيد إطلاق طلب جديد (الحلقة اللي بتلف) */
+  function paintQuote() {
+    paintingQuote = true;
+    try { renderCart(); renderCartPage(); } catch (e) {}
+    paintingQuote = false;
+    paintCouponBoxes();
+    document.dispatchEvent(new CustomEvent('quote:updated'));
+  }
+  const normCoupon = v => String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, '').slice(0, 20);
+  function setCoupon(v) {
+    COUPON = normCoupon(v);
+    try { if (COUPON) sessionStorage.setItem(COUPON_KEY, COUPON); else sessionStorage.removeItem(COUPON_KEY); } catch (e) {}
+    QUOTE = null;
+    paintCouponBoxes();
+    refreshQuote(true);
+  }
+  function paintCouponBoxes() {
+    $$('[data-coupon-code]').forEach(el => { if (document.activeElement !== el && el.value !== COUPON) el.value = COUPON; });
+    let msg = '';
+    let ok = false;
+    if (COUPON) {
+      if (quoteOk() && QUOTE.coupon) { msg = 'تم تطبيق الكود: −' + money2(QUOTE.coupon.amount) + ' جنيه'; ok = true; }
+      else if (quoteOk()) msg = QUOTE.coupon_msg || 'الكود مش شغال.';
+      else msg = 'بنتحقق من الكود…';
+    }
+    $$('[data-coupon-msg]').forEach(el => { el.textContent = msg; el.classList.toggle('ok', ok); });
+    $$('[data-coupon-clear]').forEach(el => { el.hidden = !COUPON; });
+  }
+  /* صفوف الخصومات اللي على مستوى السلة (إجمالي السلة + الكود) — بتترسم من رد السيرفر */
+  function paintDiscRows(sel) {
+    $$(sel).forEach(box => {
+      const rows = (quoteOk() && QUOTE.disc_lines) ? QUOTE.disc_lines : [];
+      box.innerHTML = rows.map(d => `<div class="summary-row is-off"><span>${esc(d.label)}</span><b>− ${money2(d.amount)} جنيه</b></div>`).join('');
+    });
+  }
+  function wireCoupon() {
+    $$('[data-coupon-apply]').forEach(b => {
+      b.onclick = () => {
+        const box = b.closest('[data-coupon-box]');
+        const inp = box && box.querySelector('[data-coupon-code]');
+        setCoupon(inp ? inp.value : '');
+      };
+    });
+    $$('[data-coupon-code]').forEach(inp => {
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); setCoupon(inp.value); } });
+    });
+    $$('[data-coupon-clear]').forEach(b => { b.onclick = () => setCoupon(''); });
+    paintCouponBoxes();
+  }
 
   /* نفس سقوف السيرفر بالحرف: أقصى كمية للسطر ٩٩٩، وأقصى إجمالي قطع ٥٠٠٠.
      من غير كده العميل يوصل لرقم والسيرفر يرفضه بعد ما يملا الفورم كله. */
@@ -516,18 +618,20 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         <a class="cpline-img" aria-label="شوف تفاصيل ${esc(i.n)}" href="/p/${esc(i.s)}/${i.v !== undefined ? '?vi=' + i.v + '&ui=' + (i.u || 0) : ''}">${thumb(i, 84)}</a>
         <div class="cpline-body">
           <a class="cpline-name" href="/p/${esc(i.s)}/${i.v !== undefined ? '?vi=' + i.v + '&ui=' + (i.u || 0) : ''}">${esc(i.n)}</a>
-          <small class="cpline-meta">${esc(i.vn || '')}${i.vn ? ' · ' : ''}${esc(i.ul || i.un)} · ${pricePair(i, 1)} جنيه لل${esc(i.ul || i.un)}</small>
-          <div class="cpline-actions">
+          <small class="cpline-meta">${esc(i.vn || '')}${i.vn ? ' · ' : ''}${esc(i.ul || i.un)}</small>
+          <div class="cpline-unit">${pricePair(i, 1)} جنيه لل${esc(i.ul || i.un)}</div>
+          <div class="cpline-pill">
             <div class="line-qty">
               <button type="button" data-cq="${esc(keyOf(i))}" data-d="1" aria-label="زود كمية ${esc(i.n)}">+</button>
               <span>${i.q}</span>
               <button type="button" data-cq="${esc(keyOf(i))}" data-d="-1" aria-label="قلل كمية ${esc(i.n)}"${i.q <= minOf(i) ? ' disabled' : ''}>−</button>
             </div>
-            ${minOf(i) > 1 ? `<small class="cpline-min">أقل كمية ${minOf(i)} ${esc(i.un)}</small>` : ''}
-            <button type="button" class="text-button cpline-del" data-del="${esc(keyOf(i))}">احذف</button>
+            <span class="cpline-pill-div" aria-hidden="true"></span>
+            <span class="cpline-total">${pricePair(i, i.q)} <small class="unit">جنيه</small></span>
           </div>
+          ${minOf(i) > 1 ? `<small class="cpline-min">أقل كمية ${minOf(i)} ${esc(i.un)}</small>` : ''}
+          <button type="button" class="text-button cpline-del" data-del="${esc(keyOf(i))}">احذف</button>
         </div>
-        <div class="cpline-total">${pricePair(i, i.q)} <small>جنيه</small></div>
       </div>`).join('');
     const showSave = savedAmount() > 0;
     const t = $('#cart-page-total'); if (t) t.innerHTML = showSave
@@ -536,13 +640,41 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     const gr = $('#cart-page-gross-row'), gv = $('#cart-page-gross'), sr = $('#cart-page-save-row'), sv = $('#cart-page-save');
     if (gr) gr.hidden = !showSave; if (gv) gv.textContent = money2(gross()) + ' جنيه';
     if (sr) sr.hidden = !showSave; if (sv) sv.textContent = '− ' + money2(savedAmount()) + ' جنيه';
+    paintDiscRows('[data-disc-rows]');
     const wa = $('#cart-page-wa'); if (wa) wa.href = waMsg(cart, {});
     const c = $('#cart-page-count'); if (c) c.textContent = cart.length;
     const cw = document.querySelector('[data-w-cart]');
     if (cw) cw.textContent = (cart.length >= 3 && cart.length <= 10) ? 'أصناف' : 'صنف';
     const u = $('#cart-page-units'); if (u) u.textContent = count();
     const c2 = $('#cart-page-lines'); if (c2) c2.textContent = cart.length;
+    fitPills();
   }
+
+  /* (٢٠/١٢) الرقم الطويل ما يكسرش الكبسولة: نصغّر خط الإجمالي، ولو لسه، نضيّق
+     أزرار الكمية وحواف الكبسولة — الكمية نفسها ما بتختفيش ولا الرقم بيتقص. */
+  function fitPills() {
+    $$('.cpline-pill').forEach(pill => {
+      const tot = pill.querySelector('.cpline-total');
+      if (!tot) return;
+      pill.classList.remove('is-tight');
+      tot.style.fontSize = '';
+      /* القياس على حدود النص نفسه: لو النص طالع بره الكبسولة أو لازق في حرفها، نصغّره */
+      const fits = () => {
+        const pr = pill.getBoundingClientRect();
+        const r = document.createRange(); r.selectNodeContents(tot);
+        const rr = r.getBoundingClientRect();
+        return rr.width > 0 && rr.left >= pr.left + 7 && rr.right <= pr.right - 7;
+      };
+      let size = 15;
+      while (size > 11 && !fits()) { size -= 1; tot.style.fontSize = size + 'px'; }
+      if (!fits()) { pill.classList.add('is-tight'); size = 12; tot.style.fontSize = size + 'px'; }
+      while (size > 10 && !fits()) { size -= 0.5; tot.style.fontSize = size + 'px'; }
+    });
+  }
+  if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => fitPills()).catch(() => {});
+  }
+  if (typeof window !== 'undefined') window.addEventListener('resize', () => fitPills());
 
   function syncCardSteps() {
     $$('[data-add]').forEach(btn => {
@@ -668,6 +800,9 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
   }
   renderCart();
+  wireCoupon();
+  document.addEventListener('cart:changed', () => { if (!paintingQuote) refreshQuote(); });
+  if (cart.length) refreshQuote(true);
 
   if (location.hash === '#cart') setTimeout(openCart, 60);
 
@@ -741,7 +876,11 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         ? `<s class="price-was">${money(listP)}</s> <span class="price-off">${money(effP)}</span>`
         : money(listP);
       const offBadge = $('#pdp-offer');
-      if (offBadge) { offBadge.hidden = !off; if (off) offBadge.textContent = 'خصم' + (d && d.pct ? ' ' + d.pct + '٪' : '') + ''; }
+      if (offBadge) {
+        const pct = (lv && lv.pc) || (d && d.pct) || 0;
+        offBadge.hidden = !off;
+        if (off) offBadge.textContent = 'خصم' + (pct ? ' ' + pct + '٪' : '');
+      }
       unitEl.textContent = '/ ' + o.unit;
       const subRaw = String(o.qty || v.cartonQty || '');
       /* الوحدة هي اللي تحدد الكلام: رول/كيلو/طبق مش «قطعة»، والعدد ١ مش بيتكتب
@@ -1128,6 +1267,9 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     function renderOrder() {
       const has = cart.length > 0;
       emptyEl.hidden = has; orderMain.hidden = !has;
+      const leadEl = $('#order-lead');
+      if (leadEl) { if (!leadEl.dataset.full) leadEl.dataset.full = leadEl.textContent.trim();
+        leadEl.textContent = has ? leadEl.dataset.full : leadEl.dataset.empty; }
       if (!has) return;
       itemsBox.innerHTML = cart.map(i => `
         <div class="order-item">
@@ -1151,6 +1293,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       totalEl.innerHTML = showSave3
         ? `<s class="price-was">${money2(gross())}</s><span class="price-off">${money2(total())}</span> <small class="unit">جنيه</small>`
         : money2(total()) + ' <small class="unit">جنيه</small>';
+      paintDiscRows('[data-disc-rows]');
       const og = $('#order-gross-row'), ogv = $('#order-gross'), os = $('#order-save-row'), osv = $('#order-save');
       if (og) og.hidden = !showSave3; if (ogv) ogv.textContent = money2(gross()) + ' جنيه';
       if (os) os.hidden = !showSave3; if (osv) osv.textContent = '− ' + money2(savedAmount()) + ' جنيه';
@@ -1230,7 +1373,8 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
           name: fName.value, phone: fPhone.value, phone2: fPhone2 ? fPhone2.value : '',
           email: (($('#o-email') || {}).value || ''), gov: fGov ? fGov.value : '',
-          area: fArea.value, notes: fNotes.value, t: Date.now()
+          area: fArea.value, notes: fNotes.value,
+          place: (($('#o-place') || {}).value || ''), when: (($('#o-when') || {}).value || ''), t: Date.now()
         }));
       } catch (e) {}
     }
@@ -1364,7 +1508,9 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         phone2: fPhone2 ? fPhone2.value.trim() : '',
         email: (($('#o-email') || {}).value || '').trim(),
         gov: govEl ? govEl.value.trim() : '', area: fArea.value.trim(),
-        notes: fNotes.value.trim(), order: order || orderNo(),
+        notes: fNotes.value.trim(),
+        place: (($('#o-place') || {}).value || '').trim(), when: (($('#o-when') || {}).value || '').trim(),
+        order: order || orderNo(),
         hp: hpEl ? hpEl.value : ''
       };
     }
@@ -1680,6 +1826,42 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       else if (i.ep !== undefined) { delete i.ep; changed = true; }
     });
     if (changed) { save(); renderCart(); }
+    /* الشبكة بتترسم من البيانات، فبنخلي الرسم يحصل الأول وبعدين نلوّن الأسعار —
+       غير كده الرسم بيمسح الشارة والسعر المخفّض. */
+    if (window.__drazGridRender) { try { window.__drazGridRender(); } catch (e) {} }
+    /* (٢٠/١٢) الخصم على الكارت: شارة على الصورة + «كان … جنيه» مشطوب تحت السعر.
+       نفس أرقام /api/prices، فالكارت والصفحة والسلة بيقولوا نفس الكلام. */
+    const paintDisc = (card, eff, list, pc) => {
+      const amt = card.querySelector('.amount');
+      if (!amt || !(list > eff)) return;
+      amt.textContent = money(eff); amt.setAttribute('data-price', eff);
+      const price = card.querySelector('.card-price');
+      const cur = price && price.querySelector('.cur');
+      /* السعر القديم جنب الجديد في نفس السطر: «بدلاً من ٥١٢ جنيه» — وبنجيب
+         «/ كرتونة» من السطر لأنها مكتوبة فوقه في «الوحدة:» وبتكسّر السطر. */
+      if (cur) cur.textContent = 'جنيه';
+      if (price && !price.querySelector('.card-was')) {
+        const was = document.createElement('span');
+        was.className = 'card-was';
+        was.innerHTML = 'بدلاً من <s>' + money(list) + '</s> جنيه';
+        price.appendChild(was);
+      }
+      const media = card.querySelector('.card-media');
+      if (media && !media.querySelector('.card-disc-badge')) {
+        const b = document.createElement('span');
+        b.className = 'card-disc-badge';
+        b.textContent = 'خصم ' + (pc || Math.max(1, Math.round((1 - eff / list) * 100))) + '٪';
+        media.appendChild(b);
+      }
+    };
+    const slugDisc = {};
+    Object.keys(LIVE || {}).forEach((k) => {
+      const it = LIVE[k];
+      if (!it || !it.off) return;
+      const slug = k.split('|')[0];
+      const cur = slugDisc[slug];
+      if (!cur || it.p < cur.p) slugDisc[slug] = { p: it.p, l: it.l, pc: it.pc };
+    });
     $$('.card').forEach(c => {
       const a = c.querySelector('a[href^="/p/"]');
       if (!a) return;
@@ -1691,16 +1873,19 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         const hit = liveFor(slug, c.getAttribute('data-vn') || '', c.getAttribute('data-un') || '');
         const own = hit && Number(hit.l || hit.p);
         if (own) { amt.textContent = money(own); amt.setAttribute('data-price', own); }
+        if (hit && hit.off) paintDisc(c, Number(hit.p), Number(hit.l), hit.pc);
         return;
       }
       const v = LIVE_SLUG && LIVE_SLUG[slug];
       if (v == null) return;
       amt.textContent = money(v); amt.setAttribute('data-price', v);
+      const sd = slugDisc[slug];
+      if (sd && sd.p <= v) paintDisc(c, sd.p, sd.l, sd.pc);
     });
     paintPdpPrinted();
     if (window.__drazPdpPaint) { try { window.__drazPdpPaint(); } catch (e) {} }
-    if (window.__drazGridRender) { try { window.__drazGridRender(); } catch (e) {} }
   }
+  try { window.__drazApplyLive = applyLivePrices; } catch (e) {}
   fetch('/api/prices').then(r => r.ok ? r.json() : null).then(d => {
     if (!d || !d.ok || !d.items) return;
     /* الوحدة جزء من مفتاح سعر المزامنة. لو الوحدة اللي على الموقع اتغيّرت
@@ -2195,4 +2380,80 @@ document.addEventListener('click', function (e) {
       try { sessionStorage.setItem(KEY, location.href); } catch (e) {}
     }
   }, true);
+  /* ---- بصمة النشرة: تحديث تلقائي هادي ----
+     أول ما الموقع يلاقي نسخة جديدة بيعمل reload لنفسه من غير ما يسأل الزائر
+     (زي أي موقع كبير). الاستثناء الوحيد: لو الزائر واقف بيكتب في فورم الطلب أو
+     الطلب في الطريق — ساعتها بنستنى وما بنلمسش شغله، وبنحدّث أول ما يبعد عن
+     الفورم. السلة في sessionStorage فمش بتضيع بالـreload. */
+  (function buildWatch() {
+    const meta = document.querySelector('meta[name="draz-build"]');
+    const mine = meta ? String(meta.getAttribute('content') || '') : '';
+    if (!mine) return;
+    let pending = false;
+    let banner = null;
+    let busyTries = 0;
+
+    /* الزائر «بيكتب» لو فيه حقل عليه تركيز، أو الفورم فيه بيانات مكتوبة.
+       الاتنين لازم يوقفوا التحديث — ما نمسحش شغل حد. */
+    const formDirty = () => {
+      const ids = ['#o-name', '#o-phone', '#o-phone2', '#o-area', '#o-notes'];
+      for (let i = 0; i < ids.length; i++) {
+        const el = document.querySelector(ids[i]);
+        if (el && String(el.value || '').trim().length > 0) return true;
+      }
+      return false;
+    };
+    const inForm = () => {
+      const a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('form, #order-form, .order-form, #o-name, #o-phone, #o-area')) return true;
+      return formDirty();
+    };
+    const orderDone = () => { const d = document.querySelector('#order-done'); return !!(d && !d.hidden); };
+    const sending = () => {
+      const b = document.querySelector('#order-send');
+      return !!(b && b.disabled && /بيتم/.test(String(b.textContent || '')));
+    };
+    const showBanner = () => {
+      if (banner) return;
+      banner = document.createElement('div');
+      banner.id = 'build-banner';
+      banner.setAttribute('role', 'status');
+      banner.style.cssText = 'position:fixed;inset-inline:12px;bottom:12px;z-index:9999;background:#182040;color:#fff;border-radius:12px;padding:12px 14px;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+      banner.textContent = 'بنحدّث الصفحة أول ما تخلص اللي بتعمله…';
+      document.body.appendChild(banner);
+    };
+    const hideBanner = () => { if (banner) { banner.remove(); banner = null; } };
+
+    function apply() {
+      if (!pending) return;
+      if (sending()) {                       /* ممنوع reload والطلب في الطريق */
+        if (busyTries++ < 40) setTimeout(apply, 1500);
+        return;
+      }
+      if (inForm() && !orderDone()) {        /* الزائر بيكتب: استنى وما نلمسش */
+        showBanner();
+        return;
+      }
+      hideBanner();
+      location.reload();
+    }
+    function check() {
+      fetch('/build-id.json?_=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (j && j.id && j.id !== mine && !pending) { pending = true; apply(); }
+        })
+        .catch(function () {});
+    }
+    document.addEventListener('focusout', function () {
+      if (!pending) return;
+      /* بعد ما يبعد عن الفورم بلحظة — عشان ما نخطفش التركيز وهو بينقل بين الحقول */
+      setTimeout(function () { if (!inForm()) apply(); }, 400);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') check();
+    });
+    setInterval(check, 300000);
+    setTimeout(check, 20000);
+  })();
 })();

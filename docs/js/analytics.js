@@ -21,6 +21,8 @@
     add_to_cart: 'AddToCart',
     begin_checkout: 'InitiateCheckout',
     generate_lead: 'Lead',
+    purchase: 'Purchase',
+    quote_request: 'Lead',
     whatsapp_click: 'Contact'
   };
 
@@ -48,6 +50,8 @@
   /* ---------- ملفات الشبكة: بعد أول تفاعل أو مؤقت احتياطي ---------- */
   const LOAD_AFTER_MS = 9000;
   let tagsLoaded = false;
+  /* net: نتيجة تحميل ملفات الشبكة — بتتقرأ في وضع الستيجننج بس (selfcheck) */
+  const net = { ga: 'not-requested', fb: 'not-requested' };
   function loadTags() {
     if (tagsLoaded) return;
     tagsLoaded = true;
@@ -56,12 +60,16 @@
         const s = document.createElement('script');
         s.async = true;
         s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.ga4);
+        s.onload = () => { net.ga = 'loaded'; selfcheck(); };
+        s.onerror = () => { net.ga = 'blocked-or-failed'; selfcheck(); };
         document.head.appendChild(s);
       }
       if (hasFB) {
         const t = document.createElement('script');
         t.async = true;
         t.src = 'https://connect.facebook.net/en_US/fbevents.js';
+        t.onload = () => { net.fb = 'loaded'; selfcheck(); };
+        t.onerror = () => { net.fb = 'blocked-or-failed'; selfcheck(); };
         document.head.appendChild(t);
       }
     } catch (e) { /* التحليلات ما تكسرش الصفحة */ }
@@ -83,10 +91,36 @@
   else window.addEventListener('load', idleLoad, { once: true });
   setTimeout(loadTags, LOAD_AFTER_MS);
 
+  /* ---------- فحص ذاتي: على الستيجننج بس ----------
+     بيكتب حالة التتبع في عنصر مخفي عشان نقدر نتأكد من غير ما نفتح الكونسول. */
+  function selfcheck() {
+    if (!debug || !document.body) return;
+    try {
+      let el = document.getElementById('draz-analytics-selfcheck');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'draz-analytics-selfcheck';
+        /* على الستيجننج بس: شريط صغير ظاهر عشان نقدر نقراه بالعين وأدوات القراءة */
+        el.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:2147483647;' +
+          'background:#ffe97a;color:#000;font:11px/1.4 monospace;padding:4px;' +
+          'direction:ltr;text-align:left;max-height:40vh;overflow:auto';
+        document.body.appendChild(el);
+      }
+      el.textContent = JSON.stringify({
+        env, hasGA, hasFB, ga4: cfg.ga4 || '', pixel: cfg.pixel || '',
+        tagsLoaded, net, dataLayer: (window.dataLayer || []).length,
+        fbqQueue: (window.fbq && window.fbq.queue ? window.fbq.queue.length : -1),
+        events: log.map(r => r.name)
+      });
+    } catch (e) { /* ما تكسرش الصفحة */ }
+  }
+  if (debug) setInterval(selfcheck, 1000);
+
   function track(name, params) {
     params = params || {};
     const rec = { name, params, at: new Date().toISOString() };
     log.push(rec);
+    selfcheck();
     try {
       if (hasGA && window.gtag) {
         const p = Object.assign({}, params);
