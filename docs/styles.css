@@ -358,12 +358,15 @@ bdi{unicode-bidi:isolate}
   display:none;gap:12px;align-items:center;box-shadow:0 -6px 24px rgba(11,34,57,.08);
 }
 .buybar .price-now{font-size:22px}
+/* المقاس المختار: سطر نص صغير في سطره لوحده فوق السعر — مش على الزرار */
+.price-pick{font-size:13px;font-weight:700;color:var(--muted);margin:0 0 5px;line-height:1.5}
+.bar-pick{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:2px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
 .buybar .btn{flex:1}
-@media (max-width:900px){.buybar{display:flex} body:has(.buybar){padding-bottom:96px}}
+@media (max-width:900px){.buybar{display:flex} body:has(.buybar){padding-bottom:114px}}
 /* شريط السلة وشريط الشراء مش فوق بعض: السلة تحت، والشراء بيطلع فوقها */
 @media (max-width:900px){
   body.has-cartbar .buybar{inset-block-end:var(--cartbar-h,62px)}
-  body.has-cartbar:has(.buybar){padding-bottom:168px}
+  body.has-cartbar:has(.buybar){padding-bottom:186px}
 }
 
 /* ---------- why / how ---------- */
@@ -1322,3 +1325,63 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
 .rv-cardmini .stars{font-size:12px}
 
 #rv-chip-slot{margin-top:12px}
+
+/* (٢١/١٢) شريط «سلتك مستنياك» للزائر الراجع — جوّه المحتوى، نص كامل وزر تحت */
+.back-banner{position:relative;margin:0 0 14px;background:#FBF3DF;border:1px solid #E7D9AE;border-radius:14px;padding:12px 14px}
+.back-banner-in{display:flex;flex-direction:column;gap:10px}
+.back-banner-row{display:flex;align-items:flex-start;gap:8px}
+.back-banner-txt{flex:1 1 auto;font-size:14px;line-height:1.7;color:#182040;overflow-wrap:anywhere}
+.back-banner-txt b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.back-banner-go{align-self:stretch;text-align:center;background:#182040;color:#fff;text-decoration:none;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600}
+.back-banner-x{flex:0 0 auto;border:0;background:transparent;color:#6b6b6b;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}
+@media (min-width:560px){
+  .back-banner-in{flex-direction:row;align-items:center}
+  .back-banner-go{align-self:auto;white-space:nowrap}
+}
+
+/* (٢١/١٢) خطوات الطلب المرقّمة + شريط تقدّم — بند ٥ */
+.order-steps{margin:0 0 18px}
+.osteps{list-style:none;display:flex;gap:8px;margin:0 0 10px;padding:0;flex-wrap:wrap}
+.ostep{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;color:var(--muted)}
+.ostep b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#EFE9DC;color:var(--navy);font-size:12px;flex:0 0 auto}
+.ostep.is-current{border-color:var(--navy);color:var(--navy);font-weight:800}
+.ostep.is-current b{background:var(--navy);color:#fff}
+.ostep.is-done{color:var(--navy)}
+.ostep.is-done b{background:#1B7A3E;color:#fff}
+.osteps-bar{height:6px;background:#EFE9DC;border-radius:999px;overflow:hidden}
+.osteps-bar i{display:block;height:100%;background:var(--navy);border-radius:999px;transition:width .25s ease}
+.step-n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;margin-inline-end:6px;vertical-align:middle}
+/* (٢١/١٢) الملخص ثابت جنب الفورم على الشاشات الكبيرة — بند ٦ */
+@media (min-width:901px){
+  .order-grid>aside.panel{position:sticky;top:calc(var(--header-h,72px) + 16px);max-height:calc(100vh - var(--header-h,72px) - 32px);overflow:auto}
+}
+@media (max-width:520px){
+  .ostep{font-size:12px;padding:7px 8px;gap:5px;justify-content:center}
+  .ostep b{width:20px;height:20px;font-size:11px}
+  .ostep span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* (٢١/١٢) سطور أصناف الطلب أوضح على الموبايل */
+@media (max-width:900px){
+  .order-item{align-items:flex-start;gap:10px;padding:14px 0}
+  .order-item>div{flex:1 1 auto;min-width:0}
+  .order-item .oi-name{font-size:14px;line-height:1.45}
+  .order-item .oi-meta{font-size:12px;margin-top:2px}
+  .order-item .oi-price{margin-inline-start:0;display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:8px;font-size:14px}
+  .order-item .line-qty{display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px}
+  .order-item .line-qty button{width:30px;height:30px;border-radius:50%;border:0;background:#F3EEE3;color:var(--navy);font-size:17px;font-weight:700}
+  .order-item .line-qty button[disabled]{opacity:.45}
+  .order-item .line-qty span{min-width:26px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+  .order-item .line-del{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#8a8a8a;font-size:14px}
+}
+
+/* (٢١/١٢) كارت آخر طلب + شريط «كمّل من حيث ما وقفت» */
+.last-order-card{margin:18px 0 0}
+.last-order-in{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;flex-wrap:wrap}
+.last-order-txt{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted)}
+.last-order-txt b{color:var(--navy);font-size:14px}
+.last-order-txt span{font-variant-numeric:tabular-nums}
+.continue-strip{margin:0 0 14px}
+.continue-in{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#F1F6FF;border:1px solid #D5E2F7;border-radius:14px;padding:10px 14px;flex-wrap:wrap}
+.continue-txt{font-size:13.5px;color:#182040;line-height:1.6}
+.continue-go{background:#182040;color:#fff;text-decoration:none;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap}

@@ -3,15 +3,38 @@
 (function () {
   try {
     var sent = 0, seen = {};
+    /* (٢١/١٢) خطأ «Script error.» بييجي من سكربت خارجي والمتصفح بيرفض يقول اسمه
+       أو رقم السطر (cross-origin). بدل ما نسيب السجل أعمى، بنسجل أسماء النطاقات
+       الخارجية اللي محمّلة في الصفحة وقت الخطأ — دي المرشحين الوحيدين. */
+    function thirdParty() {
+      try {
+        var hosts = [];
+        var ss = document.querySelectorAll('script[src]');
+        for (var i = 0; i < ss.length && hosts.length < 5; i++) {
+          var src = ss[i].src || '';
+          if (!src) continue;
+          var m = /^https?:\/\/([^\/]+)/.exec(src);
+          if (!m) continue;
+          if (m[1] === location.hostname) continue;
+          if (hosts.indexOf(m[1]) < 0) hosts.push(m[1]);
+        }
+        return hosts.join(', ');
+      } catch (e) { return ''; }
+    }
     function report(msg, src, line, col) {
       if (sent >= 5 || !msg) return;
       var key = String(msg).slice(0, 120) + '|' + (line || 0);
       if (seen[key]) return;
       seen[key] = 1; sent++;
+      var where = String(src || '');
+      if (!where || where === 'undefined') {
+        var tp = thirdParty();
+        where = tp ? ('third-party: ' + tp) : 'third-party: (none loaded)';
+      }
       try {
         var body = JSON.stringify({
           msg: String(msg).slice(0, 300),
-          src: String(src || '').slice(0, 200),
+          src: where.slice(0, 200),
           line: Number(line) || 0,
           col: Number(col) || 0,
           page: location.pathname
@@ -262,9 +285,11 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   const itemsWord = (n) => pluralWord(n, 'صنف', 'أصناف');
 
   /* ---------------- cart ---------------- */
-  /* التخزين في الجلسة بس (sessionStorage): السلة بتفضل شغالة طول ما الزبون في نفس
-     التاب، وأول ما يقفل التاب أو تخلص الجلسة بتتمسح — فأول زيارة جديدة بتبدأ من الأول
-     كأنه زائر جديد. مفيش localStorage ولا كوكي عشان مفيش حاجة تفضل بعد الزيارة. */
+  /* (٢١/١٢ — قرار إسلام «نفذ كله»): السلة بتتحفظ على جهاز الزبون نفسه ٣٠ يوم في
+     localStorage، فلو قفل التاب ورجع تاني يلاقي سلته زي ما سيبتها. مفيش أي حاجة
+     بتتحفظ على السيرفر، وبعد ٣٠ يوم من آخر تعديل السلة بتتمسح لوحدها.
+     (القرار القديم «مفيش حاجة تفضل بعد الزيارة» اتلغى بكلمة إسلام ٢١/١٢ ١٢:٢٩.) */
+  const CART_TTL_MS = 30 * 24 * 60 * 60 * 1000;
   function parseCart(raw) {
     let arr = [];
     try { arr = JSON.parse(raw || '[]'); } catch (e) { arr = []; }
@@ -272,13 +297,31 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   }
   const unitsOf = (arr) => arr.reduce((s, i) => s + (Number(i.q) || 0), 0);
   function readStore() {
-    try { return parseCart(sessionStorage.getItem(KEY) || ''); } catch (e) { return []; }
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const o = JSON.parse(raw);
+        if (Array.isArray(o)) return o;                       /* صيغة قديمة */
+        if (o && Array.isArray(o.items)) {
+          if (!o.t || Date.now() - o.t > CART_TTL_MS) { localStorage.removeItem(KEY); return []; }
+          return o.items;
+        }
+      }
+    } catch (e) {}
+    /* ترحيل لمرة واحدة: سلة كانت محفوظة في الجلسة قبل التحديث */
+    try {
+      const s = parseCart(sessionStorage.getItem(KEY) || '');
+      if (s.length) return s;
+    } catch (e) {}
+    return [];
   }
   let cart = readStore();
   const save = () => {
-    const raw = JSON.stringify(cart);
-    try { sessionStorage.setItem(KEY, raw); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), items: cart })); } catch (e) {}
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
   };
+  /* فحص وجود أصناف طباعة في السلة — بيستخدمه شرط اللوجو في صفحة الطلب */
+  window.drazCartHasPrint = () => cart.some(i => /^PRT-/.test(String((i && i.s) || '')));
   const count = () => cart.reduce((a, i) => a + i.q, 0);
   /* الخصم محسوب على السيرفر ومدموج في بيانات الصفحة (ep = السعر النهائي، pc = النسبة).
      مفيش أي حساب خصم في المتصفح، ومفيش لحظة يظهر فيها سعر كامل لصنف عليه خصم. */
@@ -633,6 +676,21 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           <button type="button" class="text-button cpline-del" data-del="${esc(keyOf(i))}">احذف</button>
         </div>
       </div>`).join('');
+    /* (٢١/١٢) بند ٧: آخر طلب محفوظ على جهازه بيظهر في صفحة السلة بزر تتبع */
+    (function () {
+      const box = document.getElementById('cart-last-order');
+      if (!box) return;
+      let o = null;
+      try { o = JSON.parse(localStorage.getItem('draz_lastorder_v1') || 'null'); } catch (e) { o = null; }
+      if (!o || !o.no) { box.hidden = true; return; }
+      const d = new Date(Number(o.at) || Date.now());
+      const when = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+      const href = '/track/?order=' + encodeURIComponent(o.no) + (o.phone ? '&phone=' + encodeURIComponent(o.phone) : '');
+      box.innerHTML = '<div class="last-order-in"><div class="last-order-txt"><b>آخر طلب ليك</b>'
+        + '<span>' + esc(o.no) + ' · ' + esc(when) + ' · ' + money2(Number(o.total) || 0) + ' جنيه</span></div>'
+        + '<a class="btn btn-outline btn-sm" href="' + href + '">تابع طلبك</a></div>';
+      box.hidden = false;
+    })();
     const showSave = savedAmount() > 0;
     const t = $('#cart-page-total'); if (t) t.innerHTML = showSave
       ? `<s class="price-was">${money2(gross())}</s><span class="price-off">${money2(total())}</span> <small class="unit">جنيه</small>`
@@ -746,6 +804,71 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     renderCartBar();
     renderCartPage();
     document.dispatchEvent(new CustomEvent('cart:changed'));
+  }
+
+  /* (٢١/١٢) الزائر الراجع: لو رجع بعد غياب وفيه حاجة في سلته، بنقوله بصراحة
+     إن سلته مستنياه. بتظهر مرة واحدة كل ١٢ ساعة، وبتتقفل بزرار. */
+  const VISIT_KEY = 'draz_visit_v1', BACK_KEY = 'draz_back_v1';
+  /* (٢١/١٢) بند ٩: بنفتكر آخر صنف الزبون فتحه */
+  const SEEN_KEY = 'draz_lastseen_v1';
+  function rememberSeen() {
+    try {
+      if (location.pathname.indexOf('/p/') !== 0) return;
+      const h1 = document.querySelector('h1');
+      const name = (h1 && h1.textContent || document.title || '').trim().slice(0, 80);
+      localStorage.setItem(SEEN_KEY, JSON.stringify({ u: location.pathname + location.search, n: name, t: Date.now() }));
+    } catch (e) {}
+  }
+  function showContinue() {
+    try {
+      if (location.pathname !== '/') return;
+      const o = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null');
+      if (!o || !o.u || !o.n) return;
+      if (Date.now() - (Number(o.t) || 0) > 30 * 24 * 3600 * 1000) return;
+      if (document.querySelector('.continue-strip')) return;
+      const el = document.createElement('div');
+      el.className = 'continue-strip';
+      el.innerHTML = '<div class="continue-in"><span class="continue-txt">كمّل من حيث ما وقفت: <b>' + o.n.replace(/[<>&]/g, '') + '</b></span>'
+        + '<a class="continue-go" href="' + o.u.replace(/"/g, '') + '">ارجع للصنف</a></div>';
+      const main = document.querySelector('main') || document.body;
+      main.insertBefore(el, main.firstChild);
+    } catch (e) {}
+  }
+  function showBackBanner() {
+    if (!cart.length) return;
+    if (location.pathname.indexOf('/order') === 0) return;   /* صفحة الطلب ما تتغطاش بأي شريط */
+    let last = 0;
+    try { last = Number(localStorage.getItem(VISIT_KEY) || 0) || 0; } catch (e) {}
+    try { localStorage.setItem(VISIT_KEY, String(Date.now())); } catch (e) {}
+    if (!last) return;                                   /* أول زيارة — مفيش ترحيب برجوع */
+    const gap = Date.now() - last;
+    if (gap < 30 * 60 * 1000) return;                     /* نفس الجلسة تقريبًا */
+    try { if (Date.now() - (Number(localStorage.getItem(BACK_KEY) || 0) || 0) < 12 * 3600 * 1000) return; } catch (e) {}
+    if (document.querySelector('.back-banner')) return;
+    const n = cart.length, units = count();
+    const nWord = n === 1 ? 'صنف واحد' : (n === 2 ? 'صنفين' : (n <= 10 ? n + ' أصناف' : n + ' صنف'));
+    const el = document.createElement('div');
+    el.className = 'back-banner';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<div class="back-banner-in">'
+      + '<div class="back-banner-row">'
+      + '<span class="back-banner-txt">أهلاً بيك تاني — سلتك فيها <b>' + nWord + '</b> (' + units + ' وحدة) مستنياك</span>'
+      + '<button type="button" class="back-banner-x" aria-label="اقفل الرسالة">✕</button>'
+      + '</div>'
+      + '<a class="back-banner-go" href="/cart/">كمّل من هنا</a>'
+      + '</div>';
+    const x = el.querySelector('.back-banner-x');
+    if (x) x.addEventListener('click', () => { el.remove(); });
+    /* بيتحط جوّه <main> كأول عنصر: بياخد مكانه في التدفق، فمستحيل يتغطى بالهيدر
+       ومستحيل يتقص. لو مفيش main بيرجع لأول عنصر في body. */
+    const main = document.querySelector('main') || document.body;
+    main.insertBefore(el, main.firstChild);
+    try { localStorage.setItem(BACK_KEY, String(Date.now())); } catch (e) {}
+  }
+  if (typeof document !== 'undefined') {
+    const boot = () => { rememberSeen(); showContinue(); showBackBanner(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else setTimeout(boot, 0);
   }
 
   document.addEventListener('click', ev => {
@@ -882,6 +1005,44 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         if (off) offBadge.textContent = 'خصم' + (pct ? ' ' + pct + '٪' : '');
       }
       unitEl.textContent = '/ ' + o.unit;
+      /* المقاس المختار مكتوب فوق السعر، وفي الشريط السفلي الثابت كمان —
+         نفس نمط أمازون: العميل اللي بيسكرول للسعر يتأكد هو بيشتري أنهي مقاس
+         من غير ما يرجع لأزرار المقاسات. النص بيتحط في سطره لوحده، مش على أي
+         عنصر بيتداس. */
+      /* الاسم من زرار المقاس نفسه — هو بالظبط اللي العميل شافه في الشبكة،
+         من غير السعر اللي جوّه <small>. */
+      const pickBtn = document.querySelectorAll('#pdp-variants .opt')[vi];
+      let pickName = '';
+      if (pickBtn) {
+        const pSmall = pickBtn.querySelector('small');
+        pickName = String(pickBtn.textContent || '');
+        if (pSmall) pickName = pickName.replace(String(pSmall.textContent || ''), '');
+        pickName = pickName.replace(/\s+/g, ' ').trim();
+      }
+      const priceBox = priceEl && priceEl.closest ? priceEl.closest('.price-box') : null;
+      if (priceBox) {
+        let pick = document.getElementById('pdp-pick');
+        if (!pick) {
+          pick = document.createElement('p');
+          pick.id = 'pdp-pick';
+          pick.className = 'price-pick';
+          priceBox.insertBefore(pick, priceBox.firstChild);
+        }
+        pick.textContent = pickName ? ('المقاس المختار: ' + pickName) : '';
+        pick.hidden = !pickName;
+      }
+      const barBox = barPrice && barPrice.parentElement ? barPrice.parentElement : null;
+      if (barBox) {
+        let bp = document.getElementById('bar-pick');
+        if (!bp) {
+          bp = document.createElement('div');
+          bp.id = 'bar-pick';
+          bp.className = 'bar-pick';
+          barBox.insertBefore(bp, barBox.firstChild);
+        }
+        bp.textContent = pickName;
+        bp.hidden = !pickName;
+      }
       const subRaw = String(o.qty || v.cartonQty || '');
       /* الوحدة هي اللي تحدد الكلام: رول/كيلو/طبق مش «قطعة»، والعدد ١ مش بيتكتب
          «١ قطعة» على صنف بيتباع بالرول. */
@@ -1264,9 +1425,45 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   if (orderMain) {
     const itemsBox = $('#order-items'), sumBox = $('#order-summary'), totalEl = $('#order-total'),
       emptyEl = $('#order-empty');
+    /* (٢١/١٢) بند ٥: خطوات مرقّمة + شريط تقدّم بيتحدث مع السلة والفورم */
+    const stepsEl = document.getElementById('order-steps');
+    const stepsFill = document.getElementById('order-steps-fill');
+    function updateSteps() {
+      if (!stepsEl) return;
+      const has = cart.length > 0;
+      stepsEl.hidden = !has;
+      if (!has) return;
+      const need = [['o-name'], ['o-phone'], ['o-gov'], ['o-area']];
+      let filled = 0;
+      need.forEach(([id]) => { const el = document.getElementById(id); if (el && String(el.value || '').trim()) filled++; });
+      const detailsDone = filled === need.length;
+      const step = detailsDone ? 3 : 2;
+      stepsEl.querySelectorAll('.ostep').forEach(li => {
+        const n = Number(li.getAttribute('data-step'));
+        li.classList.toggle('is-done', n < step);
+        li.classList.toggle('is-current', n === step);
+      });
+      if (stepsFill) {
+        const pct = step === 2 ? 50 : 100;
+        stepsFill.style.width = pct + '%';
+        const bar = stepsFill.parentElement;
+        if (bar) bar.setAttribute('aria-valuenow', String(pct));
+      }
+    }
+    window.drazUpdateSteps = updateSteps;
+    document.addEventListener('input', updateSteps, true);
+    document.addEventListener('change', updateSteps, true);
+    document.addEventListener('cart:changed', updateSteps);
+
     function renderOrder() {
       const has = cart.length > 0;
-      emptyEl.hidden = has; orderMain.hidden = !has;
+      /* (٢١/١٢) لو لوحة النجاح ظاهرة، «طلبك فاضي» ما تظهرش تحتها — السلة بتفضى بعد
+         الطلب فكانت بتطلع للزبون اللي لسه مخلّص. */
+      const donePanel = document.getElementById('order-done');
+      const doneShown = !!(donePanel && !donePanel.hidden);
+      emptyEl.hidden = has || doneShown;
+      orderMain.hidden = !has;
+      if (typeof updateSteps === 'function') updateSteps();
       const leadEl = $('#order-lead');
       if (leadEl) { if (!leadEl.dataset.full) leadEl.dataset.full = leadEl.textContent.trim();
         leadEl.textContent = has ? leadEl.dataset.full : leadEl.dataset.empty; }
@@ -1378,9 +1575,13 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         }));
       } catch (e) {}
     }
+    /* (٢١/١٢) بيانات التوصيل بتتحفظ على جهاز الزبون بس بعد أول طلب ناجح،
+       فطلبه التاني بيتعبّى لوحده. مفيش أي حاجة منها بتتحفظ على السيرفر. */
+    const DELIV_KEY = 'draz_deliv_v1';
     function loadDraft() {
       try {
-        const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+        let d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+        if (!d) { try { d = JSON.parse(localStorage.getItem(DELIV_KEY) || 'null'); } catch (e2) { d = null; } }
         if (!d) return;
         if (d.name) fName.value = d.name;
         if (d.phone) fPhone.value = d.phone;
@@ -1427,7 +1628,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const field = $('#order-logo-field');
       function refreshNeed() {
         let printed = false;
-        try { printed = (JSON.parse(sessionStorage.getItem('draz_cart_v2') || '[]')).some(i => /^PRT-/.test(String(i.s || ''))); } catch (e) {}
+        try { printed = !!(window.drazCartHasPrint && window.drazCartHasPrint()); } catch (e) {}
         const has = !!logoInfo();
         if (field) field.classList.remove('invalid');
         if (st && st.textContent === 'مطلوب لوجو للطباعة') { st.textContent = ''; }
@@ -1693,7 +1894,37 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           stEl.className = 'done-state ok';
           stEl.textContent = 'طلبك وصل ✓ — رقم الاستلام ' + order + '. بنراجعه ونأكد معاك الأسعار على واتساب.';
         }
+        /* (٢١/١٢) بند ٧+٨: بنحفظ آخر طلب على جهازه (رقم + إجمالي + الأصناف) */
+        try {
+          localStorage.setItem('draz_lastorder_v1', JSON.stringify({
+            no: order, at: Date.now(), total: doneTotal,
+            phone: String((meta && meta.phone) || '').replace(/\D/g, ''),
+            items: cart.slice(0, 40)
+          }));
+        } catch (e) {}
+        const reorderBtn = document.getElementById('done-reorder');
+        if (reorderBtn) {
+          reorderBtn.hidden = false;
+          reorderBtn.onclick = () => {
+            try {
+              const o = JSON.parse(localStorage.getItem('draz_lastorder_v1') || 'null');
+              if (o && Array.isArray(o.items) && o.items.length) {
+                cart = o.items.slice();
+                save(); renderCart();
+                location.href = '/order/';
+              }
+            } catch (e) {}
+          };
+        }
+        /* بيانات التوصيل تتحفظ على جهازه عشان الطلب الجاي يبقى ضغطة */
+        try {
+          const gv = (id) => { const el = document.getElementById(id); return el ? String(el.value || '') : ''; };
+          const deliv = { name: gv('o-name'), phone: gv('o-phone'), phone2: gv('o-phone2'), gov: gv('o-gov'), area: gv('o-area'), t: Date.now() };
+          if (deliv.name && deliv.phone) localStorage.setItem(DELIV_KEY, JSON.stringify(deliv));
+        } catch (e) {}
         done.hidden = false;
+        /* (٢١/١٢) بعد النجاح مفيش معنى نظهر «طلبك فاضي» تحت لوحة النجاح */
+        try { const em = document.getElementById('order-empty'); if (em) em.hidden = true; const om = document.getElementById('order-main'); if (om) om.hidden = true; } catch (e) {}
         try { done.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { done.scrollIntoView(); }
         try { sessionStorage.setItem('draz_last_order', JSON.stringify({ order: order, total: doneTotal, items: srv || lines })); } catch (e) {}
       }
@@ -2223,7 +2454,7 @@ function logoInfo() {
     var warn = document.getElementById('order-logo-warn');
     if (warn) {
       var printed = false;
-      try { printed = JSON.parse(sessionStorage.getItem('draz_cart_v2') || '[]').some(function (i) { return /^PRT-/.test(String(i.s || '')); }); } catch (e) {}
+      try { printed = !!(window.drazCartHasPrint && window.drazCartHasPrint()); } catch (e) {}
       warn.hidden = !(printed && !l);
     }
   }
