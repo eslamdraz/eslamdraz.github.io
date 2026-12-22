@@ -25,11 +25,11 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/assets/fonts/plex-400-1.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css" integrity="sha384-/kVk8zub9c8n4Il2jdmu8Nc3QiKsunBQQdLAYZ7zyTF4RAcnJzFwecpmOA/SyViC" crossorigin="anonymous">
+<link rel="stylesheet" href="/styles.css?v=eda6c8e4">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "قسم الطباعة | دراز للتجارة", "url": "https://drazfortrade.com/print/", "inLanguage": "ar-EG", "isPartOf": {"@type": "WebSite", "name": "DRAZ FOR TRADE", "url": "https://drazfortrade.com/"}}</script>
-  <script defer src="/js/analytics-lazy.b90ebb94.js"></script>
+  <script defer src="/js/analytics-lazy.js?v=b90ebb94"></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LocalBusiness", "@id": "https://drazfortrade.com/#store", "name": "دراز للتجارة", "alternateName": "DRAZ FOR TRADE", "url": "https://drazfortrade.com/", "telephone": "+201044880824", "foundingDate": "2018", "address": {"@type": "PostalAddress", "streetAddress": "٣ عمارات المستقبل، شارع بن سلامة متفرع من مصطفى كامل، الساعة", "addressLocality": "الإسكندرية", "addressRegion": "الإسكندرية", "addressCountry": "EG"}, "areaServed": [{"@type": "City", "name": "الإسكندرية"}, {"@type": "Country", "name": "Egypt"}], "priceRange": "يختلف حسب الصنف، الأسعار بالجنيه المصري"}</script>
-<meta name="draz-build" content="7c6e7c5a">
+<script src="/js/errguard.js?v=21d1d1f9"></script>
 </head>
 <body><div id="draz-mirror-bar" style="position:sticky;top:0;z-index:2147483000;background:#182040;color:#faf8f4;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;font-size:13px;line-height:1.5;padding:8px 12px;text-align:center;direction:rtl">
 النسخة الاحتياطية من موقع دراز للتجارة — الأسعار آخر تحديث وقت النسخ. الطلبات بتتبعت على واتساب:
@@ -101,40 +101,6 @@
     <p class="print-head__eyebrow">دراز للتجارة</p>
     <h1 class="print-head__title">اسمك على مستلزمات التعبئة والتغليف</h1>
     <p class="print-head__sub">أكواب وعلب وجرادل مطبوعة باسم نشاطك</p>
-  </div>
-  <div class="container">
-    <p class="lead">بنطبع أكواب ورقية وبلاستيك، علب فتة وشوربة، جرادل بروست وأغطية — بأسعار معلنة حسب النوع ووزن الورق وعدد الألوان. التصميم والتجهيز وسريلات الطباعة مجانًا.</p>
-    <ul class="print-terms">
-      <li><b>أقل كمية</b><span>مكتوبة في كل جدول — أقل كمية من المقاس الواحد.</span></li>
-      <li><b>الدفع</b><span><bdi>50%</bdi> عند الطلب و<bdi>50%</bdi> عند التسليم.</span></li>
-      <li><b>مدة التنفيذ</b><span>15–20 يوم عمل من تأكيد الطلب والتصميم.</span></li>
-      <li><b>الأسعار</b><span>بالجنيه المصري. الوحدة مكتوبة جنب كل سعر وفي أول كل جدول.</span></li>
-    </ul>
-    <p class="print-quote-cta"><a class="btn btn-primary" href="/quote-request/">اطلب عرض سعر للكميات</a></p>
-    <div class="logo-box" id="logo-box" data-state="empty">
-      <div class="logo-box-head">
-        <b id="logo-box-title">ارفع لوجو الطباعة <span class="logo-opt">اختياري</span></b>
-        <span>PDF فقط — أقصى حجم 20 ميجا</span>
-      </div>
-      <p class="logo-box-note"><b>معندكش تصميم؟ إحنا نصممهولك.</b> لو عندك ملف جاهز ارفعه وبيوصل مع الطلب — ولو مش عندك، سيبها فاضية وإحنا نجهز التصميم.</p>
-      <div class="logo-box-actions">
-        <input type="file" id="logo-file" accept=".pdf,application/pdf" hidden>
-        <button type="button" class="btn btn-logo" id="logo-pick">ارفع لوجو الطباعة PDF</button>
-        <!-- الرفع محمي بتحقق Turnstile على السيرفر، فلازم الودجت يكون موجود هنا كمان -->
-        <div class="cf-turnstile" data-language="ar" id="tsPrint" data-sitekey="0x4AAAAAAGsd-lqU5O29CiLC" data-theme="light"></div>
-        <div class="logo-done" id="logo-done" hidden>
-          <span class="logo-done-mark" aria-hidden="true">✓</span>
-          <span class="logo-done-text" id="logo-done-text"></span>
-          <button type="button" class="btn btn-outline logo-done-btn" id="logo-replace">استبدل</button>
-          <button type="button" class="btn btn-outline logo-done-btn logo-del" id="logo-clear">احذف</button>
-        </div>
-        <span class="logo-state" id="logo-state" role="status" aria-live="polite"></span>
-      </div>
-    </div>
-    <div class="print-cta">
-      <a class="btn btn-whatsapp btn-lg" href="https://wa.me/201044880824" target="_blank" rel="noopener noreferrer" aria-label="كلمنا على واتساب"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 004.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2zm5.8 14.02c-.24.68-1.4 1.3-1.93 1.35-.53.05-1.03.24-3.48-.72-2.95-1.16-4.8-4.22-4.94-4.42-.14-.2-1.17-1.56-1.17-2.98 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.78-.36.2 0 .39.01.56.01.18 0 .42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.09.2-.14.32-.28.49-.14.17-.29.38-.42.51-.14.14-.28.29-.12.57.16.28.72 1.19 1.55 1.93 1.06.95 1.96 1.24 2.24 1.38.28.14.44.12.6-.07.16-.19.7-.81.88-1.09.19-.28.38-.23.64-.14.26.09 1.65.78 1.94.92.28.14.47.21.54.33.07.12.07.68-.17 1.36z"/></svg> ابعت التصميم على واتساب</a>
-      <span class="print-total">131 صنف طباعة بأسعار معلنة</span>
-    </div>
   </div>
 </section>
 
@@ -322,6 +288,45 @@
   </div>
 </section>
 
+<div class="print-after">
+  <div class="container">
+    <p class="lead">بنطبع أكواب ورقية وبلاستيك، علب فتة وشوربة، جرادل بروست وأغطية — بأسعار معلنة حسب النوع ووزن الورق وعدد الألوان. التصميم والتجهيز وسريلات الطباعة مجانًا.</p>
+    <ul class="print-terms">
+      <li><b>أقل كمية</b><span>مكتوبة في كل جدول — أقل كمية من المقاس الواحد.</span></li>
+      <li><b>الدفع</b><span><bdi>50%</bdi> عند الطلب و<bdi>50%</bdi> عند التسليم.</span></li>
+      <li><b>مدة التنفيذ</b><span>15–20 يوم عمل من تأكيد الطلب والتصميم.</span></li>
+      <li><b>الأسعار</b><span>بالجنيه المصري. الوحدة مكتوبة جنب كل سعر وفي أول كل جدول.</span></li>
+    </ul>
+    <p class="print-quote-cta"><a class="btn btn-primary" href="/quote-request/">اطلب عرض سعر للكميات</a></p>
+    
+    <div class="print-cta">
+      <a class="btn btn-whatsapp btn-lg" href="https://wa.me/201044880824" target="_blank" rel="noopener noreferrer" aria-label="كلمنا على واتساب"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 004.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2zm5.8 14.02c-.24.68-1.4 1.3-1.93 1.35-.53.05-1.03.24-3.48-.72-2.95-1.16-4.8-4.22-4.94-4.42-.14-.2-1.17-1.56-1.17-2.98 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.78-.36.2 0 .39.01.56.01.18 0 .42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.09.2-.14.32-.28.49-.14.17-.29.38-.42.51-.14.14-.28.29-.12.57.16.28.72 1.19 1.55 1.93 1.06.95 1.96 1.24 2.24 1.38.28.14.44.12.6-.07.16-.19.7-.81.88-1.09.19-.28.38-.23.64-.14.26.09 1.65.78 1.94.92.28.14.47.21.54.33.07.12.07.68-.17 1.36z"/></svg> ابعت التصميم على واتساب</a>
+      <span class="print-total">131 صنف طباعة بأسعار معلنة</span>
+    </div>
+  </div>
+  <div class="logo-box" id="logo-box" data-state="empty">
+      <div class="logo-box-head">
+        <b id="logo-box-title">ارفع لوجو الطباعة <span class="logo-opt">اختياري</span></b>
+        <span>PDF فقط — أقصى حجم 20 ميجا</span>
+      </div>
+      <p class="logo-box-note"><b>معندكش تصميم؟ إحنا نصممهولك.</b> لو عندك ملف جاهز ارفعه وبيوصل مع الطلب — ولو مش عندك، سيبها فاضية وإحنا نجهز التصميم.</p>
+      <div class="logo-box-actions">
+        <input type="file" id="logo-file" accept=".pdf,application/pdf" hidden>
+        <button type="button" class="btn btn-logo" id="logo-pick">ارفع لوجو الطباعة PDF</button>
+        <!-- الرفع محمي بتحقق Turnstile على السيرفر، فلازم الودجت يكون موجود هنا كمان -->
+        <div class="cf-turnstile" data-language="ar" id="tsPrint" data-sitekey="0x4AAAAAAGsd-lqU5O29CiLC" data-theme="light"></div>
+        <div class="logo-done" id="logo-done" hidden>
+          <span class="logo-done-mark" aria-hidden="true">✓</span>
+          <span class="logo-done-text" id="logo-done-text"></span>
+          <button type="button" class="btn btn-outline logo-done-btn" id="logo-replace">استبدل</button>
+          <button type="button" class="btn btn-outline logo-done-btn logo-del" id="logo-clear">احذف</button>
+        </div>
+        <span class="logo-state" id="logo-state" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+</div>
+
+
 <div class="container"><div class="page-end"><a class="btn btn-primary" href="/products/">شوف كل المنتجات</a><a class="btn btn-outline" href="/#categories">اتفرج على الأقسام</a></div></div>
 </main>
 <footer class="site-footer" id="contact">
@@ -399,12 +404,11 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script defer src="/js/offer.0424797f.js"></script>
-<script defer src="/js/product-images.be506fdb.js"></script>
-<script src="/js/app.js" integrity="sha384-9pKRnqzSDu3yb6kucD4lXx7D0gdk+UBaO6hNozUqAd6PqZF6smyl7XFDwomw9uo0" crossorigin="anonymous" defer></script>
-<script defer src="/js/turnstile.a8724578.js"></script>
+<script defer src="/js/offer.js?v=0424797f"></script>
+<script defer src="/js/product-images.js?v=be506fdb"></script>
+<script src="/js/app.js?v=3ac9704c" defer></script>
+<script defer src="/js/turnstile.js?v=a8724578"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"5bb758e8d1f94dbfb60e74569b9f719e"}'></script>
-<script src="/js/print-search.6a3dd99f.js" integrity="sha384-oa8GlxqA2D5NrDH5Lb0LB9DWQ3KxE50JOuzOao3awgPS2cAndHDRR9ciMQnArxI4" crossorigin="anonymous" defer></script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"a40a58584b9e450dab2c7f4baf2e8a46","r":1,"spa":2}' crossorigin="anonymous"></script>
+<script src="/js/print-search.js?v=6a3dd99f" defer></script>
 </body>
 </html>

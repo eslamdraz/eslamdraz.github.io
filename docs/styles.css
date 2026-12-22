@@ -223,6 +223,8 @@ bdi{unicode-bidi:isolate}
 .card:hover .card-media.is-contain img{transform:none}
 .card:hover .card-media img{transform:scale(1.03)}
 .card-tag{position:absolute;inset-block-start:10px;inset-inline-start:10px;background:var(--gold-soft);color:var(--gold);font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;border:1px solid #F0E2B4}
+.card-out{display:inline-block;margin-block-start:6px;background:#fdf0ec;color:#a3341f;font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid #f3d3c9}
+.pdp-avail.is-out{color:#a3341f;background:#fdf0ec;border-color:#f3d3c9}
 .card-body{padding:12px 14px 14px;display:flex;flex-direction:column;flex:1;gap:6px}
 .card-cat{font-size:12px;font-weight:700;color:var(--muted-2)}
 .card-size{position:absolute;top:8px;inset-inline-start:8px;z-index:2;background:var(--navy);color:#F2ECDF;
@@ -363,6 +365,11 @@ bdi{unicode-bidi:isolate}
 .bar-pick{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:2px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
 .buybar .btn{flex:1}
 @media (max-width:900px){.buybar{display:flex} body:has(.buybar){padding-bottom:114px}}
+/* (٢٢/١٢) شريط السلة الأسود بيدخل على المحتوى: كل صفحة فيها الشريط لازم يكون
+   ليها مسافة سفلية كافية عشان آخر عنوان/كارت يبان كامل فوقه. */
+body:has(.cartbar){padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body:has(.cartbar):has(.buybar){padding-bottom:calc(196px + env(safe-area-inset-bottom))}
+.print-after{padding-block:8px 0}
 /* شريط السلة وشريط الشراء مش فوق بعض: السلة تحت، والشراء بيطلع فوقها */
 @media (max-width:900px){
   body.has-cartbar .buybar{inset-block-end:var(--cartbar-h,62px)}
