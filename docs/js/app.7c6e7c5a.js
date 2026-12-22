@@ -2255,22 +2255,12 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     var chip = document.getElementById('rv-chip-slot');
     var badge = document.getElementById('rv-badge-slot');
     var empty = document.getElementById('rv-empty-slot');
-    if (!list.length) {
-      grid.innerHTML = '';
-      chip.innerHTML = '';
-      badge.innerHTML = '';
-      empty.innerHTML = '<div class="rv-empty">' +
-        '<span class="rv-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 9h6M9 12.5h4" stroke-linecap="round"/></svg></span>' +
-        '<div><h3>لسه مفيش تقييمات منشورة</h3><p>أول ما ييجي رأي من عميل حقيقي ومعتمد، هيظهر هنا بكلامه.</p></div>' +
-        '<a class="btn btn-outline" href="/review/">قيّم أوردرك</a></div>';
-      hostHome.hidden = false;
-      return;
-    }
+    if (!list.length) { hostHome.hidden = false; return; }
     var avg = avgOf(list);
-    chip.innerHTML = '<span class="rv-chip">' + stars(avg) + '<b>' + avg.toFixed(1) + '</b> من 5 <small>· ' + wordCount(list.length) + '</small></span>';
-    badge.innerHTML = ph ? '<span class="rv-badge">نموذج تجريبي — دي نصوص بديلة للتصميم، مش تقييمات عملاء حقيقيين</span>' : '';
-    empty.innerHTML = '';
-    grid.innerHTML = list.slice(0, 6).map(function (x) { return cardHTML(x, ph); }).join('');
+    if(chip)chip.innerHTML = '<span class="rv-chip">' + stars(avg) + '<b>' + avg.toFixed(1) + '</b> من 5 <small>· ' + wordCount(list.length) + '</small></span>';
+    if(badge)badge.innerHTML = ph ? '<span class="rv-badge">نموذج تجريبي — دي نصوص بديلة للتصميم، مش تقييمات عملاء حقيقيين</span>' : '';
+    if(empty)empty.innerHTML = '';
+    if(grid)grid.innerHTML = list.slice(0, 6).map(function (x) { return cardHTML(x, ph); }).join('');
     hostHome.hidden = false;
   }
 

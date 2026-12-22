@@ -98,10 +98,16 @@
 <section class="print-hero">
   <div class="print-head" data-section="print">
     <p class="print-head__eyebrow">دراز للتجارة</p>
-    <h1 class="print-head__title">اسمك على مستلزمات التعبئة والتغليف</h1>
-    <p class="print-head__sub">أكواب وعلب وجرادل مطبوعة باسم نشاطك</p>
+    <h1 class="print-head__title">طباعة اسمك على مستلزمات التعبئة والتغليف</h1>
+    
   </div>
 </section>
+<section class="section print-intro">
+  <div class="container">
+    <p class="lead">بنطبع أكواب ورقية وبلاستيك، علب فتة وشوربة، جرادل بروست وأغطية — بأسعار معلنة حسب النوع ووزن الورق وعدد الألوان. <strong class="print-free">التصميم والتجهيز وسريلات الطباعة مجانًا.</strong></p>
+  </div>
+</section>
+
 
 <section class="section">
   <div class="container">
@@ -109,7 +115,7 @@
     <nav class="print-toc" aria-label="أقسام الطباعة"><a href="#g1">أكواب سنجل مطبوعة <span>40</span></a><a href="#g2">علب فتة سنجل <span>24</span></a><a href="#g3">أكواب آيس كريم سنجل <span>16</span></a><a href="#g4">علب شوربة سنجل <span>8</span></a><a href="#g5">جردل بروست سنجل <span>8</span></a><a href="#g6">أكواب دبل وول <span>5</span></a><a href="#g7">أكواب دبل وول — تقفيل ألتراسونيك <span>4</span></a><a href="#g8">أكواب بلاستيك اسطوانية <span>5</span></a><a href="#g9">أكواب بلاستيك يو شيب <span>4</span></a><a href="#g10">أغطية أكواب ساخنة <span>6</span></a><a href="#g11">أغطية أكواب بلاستيك <span>2</span></a><a href="#g12">أغطية علب فتة <span>3</span></a><a href="#g13">أغطية علب شوربة <span>2</span></a><a href="#g14">أكواب آيس كريم دبل <span>2</span></a><a href="#g15">كوسترات كرتون <span>1</span></a><a href="#g16">أكياس بن مطبوعة <span>1</span></a></nav>
     <div class="print-search">
       <label class="visually-hidden" for="print-q">ابحث في أصناف الطباعة</label>
-      <input id="print-q" type="search" inputmode="search" autocomplete="off" placeholder="ابحث في أصناف الطباعة… مثال: كوب 8">
+      <input id="print-q" aria-label="ابحث في أصناف الطباعة" type="search" inputmode="search" autocomplete="off" placeholder="ابحث في أصناف الطباعة… مثال: كوب 8">
       <p class="print-search-count" data-print-count aria-live="polite"></p>
     </div>
     <div class="print-group" id="g1">
@@ -310,7 +316,7 @@
       </div>
       <p class="logo-box-note"><b>معندكش تصميم؟ إحنا نصممهولك.</b> لو عندك ملف جاهز ارفعه وبيوصل مع الطلب — ولو مش عندك، سيبها فاضية وإحنا نجهز التصميم.</p>
       <div class="logo-box-actions">
-        <input type="file" id="logo-file" accept=".pdf,application/pdf" hidden>
+        <input type="file" id="logo-file" aria-label="ارفع لوجو الطباعة" accept=".pdf,application/pdf" hidden>
         <button type="button" class="btn btn-logo" id="logo-pick">ارفع لوجو الطباعة PDF</button>
         <!-- الرفع محمي بتحقق Turnstile على السيرفر، فلازم الودجت يكون موجود هنا كمان -->
         <div class="cf-turnstile" data-language="ar" id="tsPrint" data-sitekey="0x4AAAAAAGsd-lqU5O29CiLC" data-theme="light"></div>
