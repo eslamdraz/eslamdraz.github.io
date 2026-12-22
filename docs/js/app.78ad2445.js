@@ -25,7 +25,21 @@
         return hosts.join(', ');
       } catch (e) { return ''; }
     }
-    function report(msg, src, line, col) {
+  /* (٢٢/١٢) أول ٣ أسطر من الستاك بتتبعت مع الرسالة، والرسالة نفسها بتتبعت
+     بالحرف زي ما المتصفح قالها (اسم الخاصية جوّاها). السبب: إنذار /p/coasters/
+     وصل من غير اسم الخاصية، فاضطرينا نخمّن. */
+  function withStack(msg, st) {
+    var m = String(msg || '');
+    var s = String(st || '');
+    if (!s) return m.slice(0, 300);
+    var lines = s.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (lines.length && lines[0].indexOf(m) === 0) lines = lines.slice(1);
+    var frames = lines.slice(0, 3).map(function (x) { return x.replace(/^at\s+/, '').slice(0, 70); });
+    if (!frames.length) return m.slice(0, 300);
+    var tail = ' ⟵ ' + frames.join(' ⟵ ');
+    return (m + tail).slice(0, 300);
+  }
+    function report(msg, src, line, col, st) {
       if (sent >= 5 || !msg) return;
       var key = String(msg).slice(0, 120) + '|' + (line || 0);
       if (seen[key]) return;
@@ -37,7 +51,7 @@
       }
       try {
         var body = JSON.stringify({
-          msg: String(msg).slice(0, 300),
+          msg: withStack(msg, st),
           src: where.slice(0, 200),
           line: Number(line) || 0,
           col: Number(col) || 0,
@@ -53,11 +67,11 @@
     window.addEventListener('error', function (e) {
       /* أخطاء تحميل الصور/الملفات مش أخطاء JS — بنسيبها */
       if (e && e.target && e.target !== window && e.target.tagName) return;
-      report(e && e.message, e && e.filename, e && e.lineno, e && e.colno);
+      report(e && e.message, e && e.filename, e && e.lineno, e && e.colno, e && e.error && e.error.stack);
     }, true);
     window.addEventListener('unhandledrejection', function (e) {
       var r = e && e.reason;
-      report('unhandledrejection: ' + (r && (r.message || r)), '', 0, 0);
+      report('unhandledrejection: ' + (r && (r.message || r)), '', 0, 0, r && r.stack);
     });
   } catch (e) {}
 })();
