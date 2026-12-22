@@ -2,6 +2,10 @@
    الهدف: نعرف إن حاجة اتكسرت عند العميل قبل ما يتصل أو يسيب الموقع. */
 (function () {
   try {
+    /* (٢١/١٢) errguard.js بقى المصدر الوحيد للحارس وبيتحمّل في كل صفحة.
+       لو حمّل قبالي، ما نركّبش نسخة تانية (وإلا كل خطأ يتسجل مرتين). */
+    if (window.__drazErrGuard) return;
+    window.__drazErrGuard = 1;
     var sent = 0, seen = {};
     /* (٢١/١٢) خطأ «Script error.» بييجي من سكربت خارجي والمتصفح بيرفض يقول اسمه
        أو رقم السطر (cross-origin). بدل ما نسيب السجل أعمى، بنسجل أسماء النطاقات
@@ -248,6 +252,8 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       logoKey: (typeof logoInfo === 'function' && logoInfo()) ? logoInfo().key : '',
       logoName: (typeof logoInfo === 'function' && logoInfo()) ? logoInfo().name : '',
       sub: subId(), ts: ts || '', t0: FORM_T0,
+      /* معرّف السلة: السيرفر بيعلّم السلة إنها بقت أوردر */
+      sid: (window.drazCartSid || ''),
       /* الإجمالي اللي العميل شايفه على الشاشة — السيرفر بيرفض لو حسابه اختلف */
       shown_total: total(),
       /* كود الخصم اللي العميل كتبه — السيرفر بيتحقق منه ويحسبه بنفسه */
@@ -276,6 +282,53 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   const pKey = (slug, vn, un) => String(slug || '') + '|' + String(vn || '') + '|' + String(un || '');
   const liveFor = (slug, vn, un) => (LIVE ? LIVE[pKey(slug, vn, un)] : null);
   const priceOfSlug = (slug, fallback) => (LIVE_SLUG && LIVE_SLUG[slug] != null ? LIVE_SLUG[slug] : fallback);
+
+  /* ---------------- حالة السعر (٢٢/١٢) ----------------
+     قرار إسلام: «متبيعش بسعر قديم». السعر المطبوع في الصفحة بيتولّد من الخدمة
+     وقت البناء، لكن لو الخدمة مش رادة وقت الزيارة — أو راجعة نسخة احتياطية
+     قديمة — السعر الظاهر بيبقى «السعر بيتحدّث» وزرار الشراء بيتقفل، بدل ما
+     نبيع برقم ممكن يكون اتغيّر في الشيت. */
+  /* الحالة بتبدأ «محلولة»: السعر اللي في الصفحة اتولّد من الخدمة وقت البناء
+     (ومتبصّم بوقتها)، فهو سعر خدمة مش رقم قديم مكتوب بإيد. القفل بيشتغل لما
+     الخدمة تفشل وقت الزيارة أو ترجّع نسخة احتياطية — مش قبل كده. */
+  const PRICE = { state: 'ready', at: null, source: 'build' };
+  try { window.__drazPrice = PRICE; } catch (e) {}
+  const PRICE_TXT = 'السعر بيتحدّث';
+  const priceReady = () => PRICE.state === 'ready';
+  function priceNotice(text) {
+    let bar = document.getElementById('priceStateBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'priceStateBar';
+      bar.setAttribute('dir', 'rtl');
+      bar.setAttribute('role', 'status');
+      bar.style.cssText = 'background:#fff7e0;color:#5a4600;border-bottom:1px solid #e8d9a8;padding:8px 12px;font-size:13px;line-height:1.6;text-align:center';
+      if (document.body) document.body.insertBefore(bar, document.body.firstChild);
+    }
+    bar.textContent = text;
+    return bar;
+  }
+  function lockBuy() {
+    ['pdp-add', 'bar-add', 'order-send'].forEach((id) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.disabled = true;
+      b.setAttribute('aria-disabled', 'true');
+    });
+    $$('[data-add]').forEach((b) => { b.disabled = true; b.setAttribute('aria-disabled', 'true'); });
+  }
+  /* الخدمة مش رادة (أو بترجّع نسخة قديمة): مفيش سعر معروض ومفيش شراء. */
+  function priceUnavailable() {
+    PRICE.state = 'stale';
+    lockBuy();
+    priceNotice(PRICE_TXT + ' — بنأكد الأسعار من الشيت دلوقتي. كلّمنا على واتساب 01044880824 ونقولك السعر الحالي قبل أي طلب.');
+    $$('.amount').forEach((el) => { el.textContent = PRICE_TXT; el.classList.add('amount-pending'); });
+    const pEl = document.getElementById('pdp-price');
+    if (pEl) pEl.textContent = PRICE_TXT;
+    const bEl = document.getElementById('bar-price');
+    if (bEl) bEl.textContent = PRICE_TXT;
+    try { if (window.__drazPdpPaint) window.__drazPdpPaint(); } catch (e) {}
+  }
 
   /* جمع العدد بالعربي: من ٣ لـ١٠ «أصناف»، وغير كده «صنف» (١، ٢، ١١ وفوق) */
   const pluralWord = (n, one, few) => {
@@ -316,9 +369,44 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     return [];
   }
   let cart = readStore();
+  /* (٢١/١٢) تسجيل السلة على السيرفر: معرّف سلة عشوائي بيتخزن على الجهاز،
+     والسلة بتتبعت بعد تبريد ٢.٥ ثانية — يعني سلة ساكنة مش بتعمل ولا طلب.
+     مفيش أي بيانات عميل في اللي بيتبعت: أصناف وكميات وسعر بس. */
+  const SID_KEY = 'draz_sid';
+  const cartSid = (() => {
+    try {
+      let v = localStorage.getItem(SID_KEY);
+      if (!v || !/^[A-Za-z0-9_-]{8,64}$/.test(v)) {
+        v = 'c' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem(SID_KEY, v);
+      }
+      return v;
+    } catch (e) { return ''; }
+  })();
+  window.drazCartSid = cartSid;
+  let cartSyncT = null;
+  const queueCartSync = () => {
+    if (!cartSid) return;
+    clearTimeout(cartSyncT);
+    cartSyncT = setTimeout(() => {
+      try {
+        if (!cart.length) return;
+        const body = JSON.stringify({
+          sid: cartSid,
+          items: cart.map(i => ({ s: i.s, q: i.q, p: (typeof i.ep === 'number' ? i.ep : i.p) }))
+        });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/cart', new Blob([body], { type: 'application/json' }));
+        } else {
+          fetch('/api/cart', { method: 'POST', headers: { 'content-type': 'application/json' }, body: body, keepalive: true }).catch(() => {});
+        }
+      } catch (e) {}
+    }, 2500);
+  };
   const save = () => {
     try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), items: cart })); } catch (e) {}
     try { sessionStorage.removeItem(KEY); } catch (e) {}
+    queueCartSync();
   };
   /* فحص وجود أصناف طباعة في السلة — بيستخدمه شرط اللوجو في صفحة الطلب */
   window.drazCartHasPrint = () => cart.some(i => /^PRT-/.test(String((i && i.s) || '')));
@@ -992,12 +1080,21 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       paintImg(v);
       const d = o.d || null;
       const lv = liveFor(p.slug, v.name, o.unit);
+      /* مفيش سعر من الخدمة = مفيش بيع. الرقم المطبوع مش بديل للسعر الحي. */
+      const priced = priceReady();
+      /* لسه مفيش خريطة أسعار (أول رسم قبل ما /api/prices يرد): بنعرض السعر
+         المحقون وقت البناء، والقفل بيتقرر من حالة السعر مش من وجود الخريطة. */
       const listP = lv ? lv.l : o.price;
       const effP = lv ? lv.p : (d ? d.p : o.price);
-      const off = effP < listP;
-      priceEl.innerHTML = off
-        ? `<s class="price-was">${money(listP)}</s> <span class="price-off">${money(effP)}</span>`
-        : money(listP);
+      const off = priced && !!lv && effP < listP;
+      if (!priced) {
+        priceEl.textContent = PRICE_TXT;
+        lockBuy();
+      } else {
+        priceEl.innerHTML = off
+          ? `<s class="price-was">${money(listP)}</s> <span class="price-off">${money(effP)}</span>`
+          : money(listP);
+      }
       const offBadge = $('#pdp-offer');
       if (offBadge) {
         const pct = (lv && lv.pc) || (d && d.pct) || 0;
@@ -1070,14 +1167,21 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           : ('البيع بال' + un + ' — السعر لل' + un + ' ' + (/[ةه]$/.test(un) ? 'كاملة.' : 'كامل.'));
         if (uNote) sellEl.textContent += ' الكرتونة فيها ' + uNote + '.';
       }
-      totalEl.innerHTML = off
-        ? `الإجمالي بعد الخصم: <b>${money2(effP * qty)} جنيه</b> <span class="sum-line-off">· الأساسي ${money2(listP * qty)} جنيه · وفّرت ${money2((listP - effP) * qty)} جنيه</span>`
-        : `الإجمالي: <b>${money2(listP * qty)} جنيه</b>`;
-      barPrice.innerHTML = '<span class="pair">' + (off
-        ? `<s class="price-was">${money(listP)}</s><span class="price-off">${money(effP)}</span>`
-        : money(listP)) + '</span> <span style="font-size:13px;font-weight:700">جنيه</span>';
+      totalEl.innerHTML = !priced
+        ? ''
+        : (off
+          ? `الإجمالي بعد الخصم: <b>${money2(effP * qty)} جنيه</b> <span class="sum-line-off">· الأساسي ${money2(listP * qty)} جنيه · وفّرت ${money2((listP - effP) * qty)} جنيه</span>`
+          : `الإجمالي: <b>${money2(listP * qty)} جنيه</b>`);
+      barPrice.innerHTML = !priced
+        ? PRICE_TXT
+        : ('<span class="pair">' + (off
+          ? `<s class="price-was">${money(listP)}</s><span class="price-off">${money(effP)}</span>`
+          : money(listP)) + '</span> <span style="font-size:13px;font-weight:700">جنيه</span>');
       barUnit.textContent = o.unit;
-      waBtn.href = waMsg([{ name: p.name, vn: vname(), q: qty, un: o.unit, p: listP, ep: lv ? effP : undefined, s: p.slug, v: vi, u: ui }]);
+      /* رسالة واتساب من غير سعر لما السعر لسه مش مؤكد — بنسأل عن السعر الحالي. */
+      waBtn.href = priced
+        ? waMsg([{ name: p.name, vn: vname(), q: qty, un: o.unit, p: listP, ep: lv ? effP : undefined, s: p.slug, v: vi, u: ui }])
+        : ('https://wa.me/201044880824?text=' + encodeURIComponent('السلام عليكم، عايز أعرف سعر ' + p.name + (vname() ? ' — ' + vname() : '') + ' (' + o.unit + ') من موقع دراز للتجارة.'));
       const qBtn = $('#pdp-quote');
       if (qBtn) qBtn.href = quoteMsg({ name: p.name, vn: vname(), code: v.code || '', qty, unit: o.unit });
     }
@@ -1113,13 +1217,20 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
          العدد والإجمالي، فمش حاسس إنه خرج من الموقع ولا فقد السلة. */
       const dd = o.d || null;
       const lv = liveFor(p.slug, v.name, o.unit);
+      /* الخدمة واقعة = مفيش إضافة للسلة. سعر البناء هو سعر الخدمة وقت البناء. */
+      if (!priceReady()) {
+        priceUnavailable();
+        priceNotice(PRICE_TXT + ' — استنى ثانية أو كلّمنا على واتساب 01044880824 ونأكدلك السعر قبل أي طلب.');
+        return;
+      }
       add({ s: p.slug, v: vi, u: ui, n: p.name, vn: vname(), un: o.unit,
         p: lv ? lv.l : o.price,
-        ep: lv ? (lv.off ? lv.p : undefined) : (dd ? dd.p : undefined),
+        ep: lv && lv.off ? lv.p : undefined,
         pc: dd ? dd.pct : undefined, img: (v.img || p.img) }, qty);
       track('add_to_cart', { item_id: p.slug, item_name: p.name + (vname() ? ' — ' + vname() : ''), value: o.price * qty, quantity: qty, currency: 'EGP' });
     }
     $('#pdp-add').addEventListener('click', doAdd);
+    try { document.documentElement.dataset.pdpBound = '1'; } catch (e) {}
     if (waBtn) waBtn.addEventListener('click', () => track('whatsapp_click', { item_id: p.slug, item_name: p.name, location: 'pdp' }));
     const barAdd = $('#bar-add'); if (barAdd) barAdd.addEventListener('click', doAdd);
     paint();
@@ -1166,6 +1277,8 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const tag = (!flat && it.v > 1) ? `<span class="card-tag">${it.v} مقاسات</span>` : '';
       /* صورة مشتركة بين أكتر من صنف: شيب صغير بقيمة الصنف المميزة فوق الصورة */
       const sizeChip = (it.sh && it.chip) ? `<span class="card-size">${esc(it.chip)}</span>` : '';
+      /* حالة واحدة للصنف من سجل الشيت: ظاهر / غير متوفر */
+      const outTag = it.st === 'out' ? '<span class="card-out">غير متوفر</span>' : '';
       const dtag = it.op ? `<span class="card-offer">${it.dp > 1 ? 'خصم ' + it.dp + '٪' : 'خصم'}</span>` : '';
       /* صورة حقيقية بصيغة عمودية أو عريضة (اسمها real-) بتتعرض كاملة على أرضية كريمي،
          مش مقصوصة، ومفيش أي تكبير أو تحسين عليها. */
@@ -1179,9 +1292,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         <div class="card-body">
           <span class="card-cat">${esc(it.c)}</span>
           <h3 class="card-title"><a href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${esc(it.n)}</a></h3>
+          ${outTag}
           ${flat ? `<div class="card-qty">الوحدة: ${esc(it.ul || it.un)}${it.uq ? ' (' + esc(it.uq) + ')' : ''}</div>` : ''}
           <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${flat ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(flat ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : it.b)}</span></div>
-          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${(!flat && it.v > 1) ? 'اختار المقاس' : 'شوف التفاصيل'}</a><a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a>${((flat || it.v === 1) && !it.noCart) ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(flat ? {s: it.s, v: it.vi, u: it.ui, n: it.n, vn: it.vn || '', un: it.un, p: it.p, img: it.i} : {s: it.s, v: 0, u: 0, n: it.n, vn: it.vn || '', un: it.u, p: it.p, img: it.i}))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}</div>
+          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${(!flat && it.v > 1) ? 'اختار المقاس' : 'شوف التفاصيل'}</a><a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a>${((flat || it.v === 1) && !it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(flat ? {s: it.s, v: it.vi, u: it.ui, n: it.n, vn: it.vn || '', un: it.un, p: it.p, img: it.i} : {s: it.s, v: 0, u: 0, n: it.n, vn: it.vn || '', un: it.u, p: it.p, img: it.i}))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}</div>
         </div></article>`;
     
   }
@@ -1216,7 +1330,9 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       let out = items.filter(it => {
         if (cat !== 'all' && it.cs !== cat) return false;
         if (!toks.length) return true;
-        const blob = norm(it.x);
+        /* البحث بيغطي الاسم والمقاس والقسم والكود مش الوصف بس — الاسم هو أول
+           حاجة الزائر بيكتبها، ولازم يتبع السجل زي الكارت بالظبط. */
+        const blob = norm([it.n, it.vn, it.un, it.c, it.code, it.x].filter(Boolean).join(' '));
         return toks.every(t => blob.includes(t));
       });
       if (sort === 'price-asc') out = out.slice().sort((a, b) => a.p - b.p);
@@ -1305,14 +1421,16 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     $('#empty-reset').addEventListener('click', () => { cat = 'all'; q = ''; qInput.value = ''; shown = PAGE; render(); urlState(true); });
     if (location.hash === '#q') { setTimeout(() => { qInput.focus(); qInput.select(); }, 60); }
     render();
-    /* أصناف الشيت اللي عليها «منشور» بتتضاف لنفس الشبكة، من غير بناء ولا نشر.
-       لو الطلب فشل، الصفحة تفضل زي ما هي بالأصناف الثابتة. */
+    /* الشيت هو مصدر الكتالوج: القائمة بتيجي من /api/catalog كاملة (فيها حالة كل
+       صنف: ظاهر/غير متوفر، والمخفي مش بيرجع أصلًا). الملف الثابت يبقى fallback لو
+       الطلب فشل. قبل كده كنا بنضيف الأصناف الغايبة بس، فالصنف اللي في الملف الثابت
+       كان مستحيل يتشال أو يتغيّر من الشيت. */
     (function () {
-      const have = new Set(items.map(it => it.s));
       fetch('/api/catalog', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(j => {
-        const extra = ((j && j.items) || []).filter(it => it && it.s && !have.has(it.s));
-        if (!extra.length) return;
-        extra.forEach(it => { have.add(it.s); items.push(it); });
+        const list = ((j && j.items) || []).filter(it => it && it.s);
+        if (!list.length) return;
+        items.length = 0;
+        list.forEach(it => items.push(it));
         render();
       }).catch(() => {});
     })();
@@ -1674,6 +1792,13 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
 
     let sendLock = 0, sending = false;
     const sendBtn = $('#order-send');
+    /* (٢٢/١٢) مفيش إرسال طلب بأسعار مش مؤكدة من الخدمة. */
+    if (sendBtn) sendBtn.addEventListener('click', (ev) => {
+      if (priceReady()) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      priceNotice(PRICE_TXT + ' — بنأكد أسعار السلة من الشيت قبل ما نبعت الطلب. استنى ثانية أو كلّمنا على واتساب 01044880824.');
+    }, true);
     const errBox = $('#order-error'), errMsg = $('#order-error-msg'), errWa = $('#order-error-wa');
     const hpEl = $('#o-hp');
     const BTN_LABEL = sendBtn ? sendBtn.textContent : 'ابعت الطلب';
@@ -1936,6 +2061,8 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       if (emptyEl) emptyEl.hidden = true;
       sendBtn.disabled = true; sendBtn.style.opacity = '.6'; sendBtn.textContent = 'تم إرسال الطلب ✓';
     });
+    /* علامة للاختبارات: مستمع الضغط على «ابعت الطلب» اتركّب فعلًا. */
+    try { document.documentElement.dataset.orderBound = '1'; } catch (e) {}
     $('#order-copy').addEventListener('click', async () => {
       const govEl2 = $('#o-gov');
       const meta = { name: fName.value.trim(), phone: fPhone.value.trim(), area: fArea.value.trim(), notes: fNotes.value.trim(), order: orderNo(), gov: govEl2 ? govEl2.value.trim() : '' };
@@ -2112,7 +2239,20 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         if (hit && hit.off) paintDisc(c, Number(hit.p), Number(hit.l), hit.pc);
         return;
       }
-      const v = LIVE_SLUG && LIVE_SLUG[slug];
+      /* كارت العائلة: أقل سعر **بنفس وحدة الكارت** — الوحدة جزء من مفتاح السعر،
+         وأقل سعر في العائلة ممكن يكون لوحدة تانية (كيلو بدل كرتونة). */
+      const mc = c.querySelector('.cur');
+      const unit = mc ? String(mc.textContent || '').split('/').pop().trim() : '';
+      let v = null;
+      if (unit && LIVE) {
+        Object.keys(LIVE).forEach((k) => {
+          const parts = k.split('|');
+          if (parts[0] !== slug || parts[2] !== unit) return;
+          const p = Number(LIVE[k].l || LIVE[k].p);
+          if (v == null || p < v) v = p;
+        });
+      }
+      if (v == null) v = LIVE_SLUG && LIVE_SLUG[slug];
       if (v == null) return;
       amt.textContent = money(v); amt.setAttribute('data-price', v);
       const sd = slugDisc[slug];
@@ -2123,7 +2263,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   }
   try { window.__drazApplyLive = applyLivePrices; } catch (e) {}
   fetch('/api/prices').then(r => r.ok ? r.json() : null).then(d => {
-    if (!d || !d.ok || !d.items) return;
+    if (!d || !d.ok || !d.items) { priceUnavailable(); return; }
     /* الوحدة جزء من مفتاح سعر المزامنة. لو الوحدة اللي على الموقع اتغيّرت
        والسطر في الشيت لسه بالوحدة القديمة، السطر ده قديم وبيتجاهل لحد ما
        الشيت يتصحّح (سينا باك: الشيت لسه «عمود» والموقع بقى «كرتونة»). */
@@ -2150,22 +2290,17 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         time.textContent = shown;
         el.replaceChildren(d.fallback ? 'أسعار احتياطية — آخر تحديث للأسعار: ' : 'آخر تحديث لأسعار الموقع: ', time);
       });
+    } else {
+      /* مفيش تاريخ متاح: السطر يختفي خالص. نص نظام زي «غير متاح حاليًا»
+         ماينفعش يظهر للعميل. */
+      $$('[data-price-sync]').forEach(el => { el.hidden = true; });
     }
-    if (d.fallback) {
-      let bar = document.getElementById('priceFallbackBar');
-      if (!bar) {
-        bar = document.createElement('div');
-        bar.id = 'priceFallbackBar';
-        bar.setAttribute('dir', 'rtl');
-        bar.setAttribute('role', 'status');
-        bar.style.cssText = 'background:#fff7e0;color:#5a4600;border-bottom:1px solid #e8d9a8;padding:8px 12px;font-size:13px;line-height:1.6;text-align:center';
-        if (document.body) document.body.insertBefore(bar, document.body.firstChild);
-      }
-      bar.textContent = 'الأسعار المعروضة من آخر نسخة محفوظة' + (shown ? ' بتاريخ ' + shown : '') +
-        ' — لو محتاج تأكيد السعر كلّمنا على واتساب 01044880824';
-    }
+    /* (٢٢/١٢) نسخة احتياطية = أسعار قديمة محتملة → نفس قاعدة «مفيش بيع بسعر قديم». */
+    PRICE.state = d.fallback ? 'stale' : 'ready';
+    PRICE.at = d.at || null;
     applyLivePrices();
-  }).catch(() => {});
+    if (PRICE.state !== 'ready') priceUnavailable();
+  }).catch(() => { priceUnavailable(); });
 })();
 
 /* --- mobile nav drawer --- */
@@ -2262,6 +2397,8 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       (ph ? '<span class="rv-mark">نموذج</span>' : '') + '</div></article>';
   }
 
+  function setHTML(el, html) { if (el) el.innerHTML = html; }
+
   function renderHome(list, ph) {
     if (!hostHome) return;
     var grid = document.getElementById('reviews-grid');
@@ -2269,21 +2406,16 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     var badge = document.getElementById('rv-badge-slot');
     var empty = document.getElementById('rv-empty-slot');
     if (!list.length) {
-      grid.innerHTML = '';
-      chip.innerHTML = '';
-      badge.innerHTML = '';
-      empty.innerHTML = '<div class="rv-empty">' +
-        '<span class="rv-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 9h6M9 12.5h4" stroke-linecap="round"/></svg></span>' +
-        '<div><h3>لسه مفيش تقييمات منشورة</h3><p>أول ما ييجي رأي من عميل حقيقي ومعتمد، هيظهر هنا بكلامه.</p></div>' +
-        '<a class="btn btn-outline" href="/review/">قيّم أوردرك</a></div>';
+      /* (٢٢/١٢) الآراء المكتوبة في الصفحة نفسها هي المحتوى الأساسي: لو الـAPI
+         رجع فاضي ممنوع نمسحها — القسم لازم يشتغل حتى لو الـJS وقع. */
       hostHome.hidden = false;
       return;
     }
     var avg = avgOf(list);
-    chip.innerHTML = '<span class="rv-chip">' + stars(avg) + '<b>' + avg.toFixed(1) + '</b> من 5 <small>· ' + wordCount(list.length) + '</small></span>';
-    badge.innerHTML = ph ? '<span class="rv-badge">نموذج تجريبي — دي نصوص بديلة للتصميم، مش تقييمات عملاء حقيقيين</span>' : '';
-    empty.innerHTML = '';
-    grid.innerHTML = list.slice(0, 6).map(function (x) { return cardHTML(x, ph); }).join('');
+    setHTML(chip, '<span class="rv-chip">' + stars(avg) + '<b>' + avg.toFixed(1) + '</b> من 5 <small>· ' + wordCount(list.length) + '</small></span>');
+    setHTML(badge, ph ? '<span class="rv-badge">نموذج تجريبي — دي نصوص بديلة للتصميم، مش تقييمات عملاء حقيقيين</span>' : '');
+    setHTML(empty, '');
+    setHTML(grid, list.slice(0, 6).map(function (x) { return cardHTML(x, ph); }).join(''));
     hostHome.hidden = false;
   }
 
@@ -2692,4 +2824,61 @@ document.addEventListener('click', function (e) {
     setInterval(check, 300000);
     setTimeout(check, 20000);
   })();
+})();
+
+/* ---------------- حالة الصنف على صفحة الصنف ----------------
+   نفس السجل الواحد اللي الكتالوج بيقرا منه: ظاهر / غير متوفر.
+   الصفحة الثابتة بتفضل تخدم للزوار والمحركات، والحالة بتتكتب بعد التحميل. */
+(function () {
+  if (!/^\/p\//.test(location.pathname)) return;
+  const avail = document.querySelector('.pdp-avail');
+  if (!avail) return;
+  const slug = (location.pathname.split('/')[2] || '').trim();
+  if (!slug) return;
+  fetch('/api/state?slug=' + encodeURIComponent(slug), { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (!j || !j.ok) return;
+      /* اسم الصنف على الصفحة هو اسم الموقع المعتمد — السجل بيدي السعر والوحدة بس. */
+      const rec = j.rec || null;
+      if (rec && !document.querySelector('.pdp h1') && rec.name) {
+        const h1 = document.querySelector('h1');
+        if (h1) h1.textContent = rec.name;
+      }
+      /* السعر من السجل بس لو وحدة الشيت مطابقة لوحدة الصفحة — عشان سعر العمود
+         ما يظهرش مكان سعر الكرتونة (نفس قاعدة الكتالوج). */
+      const unitEl = document.getElementById('pdp-unit');
+      const pageUnit = unitEl ? unitEl.textContent.replace('/', '').trim() : '';
+      const unitOk = rec && rec.unit && pageUnit && rec.unit === pageUnit;
+      if (rec && rec.price > 0 && unitOk) {
+        const shown = Number(rec.price).toLocaleString('en-US');
+        const p1 = document.getElementById('pdp-price');
+        if (p1) p1.textContent = shown;
+        const p2el = document.getElementById('bar-price');
+        if (p2el) p2el.innerHTML = shown + ' <span style="font-size:13px;font-weight:700">جنيه</span>';
+        if (rec.unit) {
+          const u1 = document.getElementById('pdp-unit');
+          if (u1) u1.textContent = '/ ' + rec.unit;
+          const u2 = document.getElementById('pdp-unitlabel');
+          if (u2) u2.textContent = '× ' + rec.unit;
+        }
+      }
+      if (j.state !== 'out') return;
+      avail.textContent = 'غير متوفر حالياً — كلّمنا على واتساب ونوفّره لك في أقرب وقت.';
+      avail.classList.add('is-out');
+      document.querySelectorAll('[data-add]').forEach((b) => {
+        b.disabled = true;
+        b.setAttribute('aria-disabled', 'true');
+        b.removeAttribute('data-add');
+      });
+      /* زر الشريط السفلي وزر الصفحة مربوطين بالمعرّف مش بالـdata-add */
+      ['pdp-add', 'bar-add'].forEach((id) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.disabled = true;
+        b.setAttribute('aria-disabled', 'true');
+        b.textContent = 'غير متوفر';
+      });
+    })
+    .catch(() => {});
 })();

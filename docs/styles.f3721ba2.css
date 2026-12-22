@@ -281,7 +281,7 @@ bdi{unicode-bidi:isolate}
 
 /* ---------- breadcrumb ---------- */
 .breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:18px 0 0}
-.breadcrumb a{display:inline-flex;align-items:center;min-height:44px;color:var(--muted);font-weight:600}
+.breadcrumb a{color:var(--muted);font-weight:600;display:inline-flex;align-items:center;min-height:44px}
 .breadcrumb a:hover{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
 .breadcrumb .sep{opacity:.5}
 .breadcrumb [aria-current]{color:var(--navy);font-weight:700}
@@ -370,6 +370,22 @@ bdi{unicode-bidi:isolate}
 body:has(.cartbar){padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 body:has(.cartbar):has(.buybar){padding-bottom:calc(196px + env(safe-area-inset-bottom))}
 .print-after{padding-block:8px 0}
+/* مقدمة قسم الطباعة — فوق الجداول تحت العنوان مباشرة (٢٢/١٢) */
+.print-intro{padding-block:16px 0}
+.print-intro .lead{font-size:15.5px;color:var(--ink);max-width:68ch;line-height:1.95;margin:0}
+/* بلوك أول /print/ — ٣ تنسيقات للمعاينة (طلب إسلام ٢٢/١٢). النص واحد في التلاتة. */
+.print-intro .print-free{font-weight:900;color:#182040}
+/* ١) كلاسيك نضيف: المجاني في سطر لوحده، أثقل، وتحته خط ذهبي رفيع */
+.pf-v1 .print-intro .lead .print-free{display:block;margin-top:10px;font-size:15.5px;
+  text-decoration:underline;text-decoration-color:#C9A227;text-decoration-thickness:2px;text-underline-offset:7px}
+/* ٢) شارة كحلي بنص أبيض في آخر المقدمة */
+.pf-v2 .print-intro .lead .print-free{display:block;width:max-content;max-width:100%;margin:14px 0 0;
+  background:#FAF8F4;color:#8A6710;padding:10px 20px;border-radius:999px;font-size:14.5px;font-weight:800;line-height:1.95;
+  border:1px solid rgba(201,162,39,.55);box-shadow:0 1px 3px rgba(24,32,64,.06)}
+/* ٣) هدوء ومساحة: مسافات أوسع، مفيش شيب ولا خط */
+.pf-v3 .print-intro{padding-block:30px 10px}
+.pf-v3 .print-intro .lead{line-height:2.1}
+.pf-v3 .print-intro .lead .print-free{display:block;margin-top:14px;font-size:15.5px}
 /* شريط السلة وشريط الشراء مش فوق بعض: السلة تحت، والشراء بيطلع فوقها */
 @media (max-width:900px){
   body.has-cartbar .buybar{inset-block-end:var(--cartbar-h,62px)}
@@ -1232,9 +1248,9 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
   border-top:1px solid rgba(201,162,39,.55);border-bottom:1px solid rgba(201,162,39,.55);
   text-align:center;padding:46px 16px 44px;margin:0 0 26px}
 .print-head[data-section] .print-head__eyebrow{margin:0 0 12px;font-size:12.5px;font-weight:800;
-  letter-spacing:1.4px;color:#8A6710}
+  letter-spacing:0;color:#8A6710}
 .print-head[data-section] .print-head__title{max-width:none;margin:0 auto;color:#182040;
-  font-size:clamp(28px,9.2vw,36px);line-height:1.15;font-weight:900}
+  font-size:clamp(28px,8.5vw,36px);line-height:1.15;font-weight:900}
 .print-head[data-section] .print-head__sub{margin:14px auto 0;max-width:34ch;font-size:15.5px;
   line-height:1.85;font-weight:600;color:#182040}
 .print-head[data-section] .print-head__title::after{content:"";display:block;width:64px;height:3px;
@@ -1309,10 +1325,11 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
 .rv-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:#C9A227}
 .rv-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}
 @media (min-width:760px){.rv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.rv-card{background:#fff;border:1px solid rgba(24,32,64,.10);border-radius:18px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 12px rgba(24,32,64,.04)}
+.rv-card{margin:0;background:#FAF8F4;border:1px solid rgba(201,162,39,.55);border-radius:18px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 3px rgba(24,32,64,.06)}
+.rv-qmark{display:block;font-family:Georgia,"Times New Roman",serif;font-size:34px;line-height:.8;height:20px;color:#C9A227}
 .rv-card .stars{font-size:16px}
-.rv-quote{margin:0;font-size:14.5px;line-height:1.75;color:#333}
-.rv-who{margin-top:auto;display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted)}
+.rv-quote{margin:0;font-size:14.5px;line-height:1.9;color:#182040;overflow-wrap:anywhere}
+.rv-who{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:12px;line-height:1.6;color:#5F6D7C}
 .rv-avatar{width:30px;height:30px;border-radius:50%;background:#182040;color:#FAF8F4;display:grid;place-items:center;font-weight:900;font-size:12px;flex:0 0 auto}
 .rv-who b{display:block;color:var(--navy);font-size:13px}
 .rv-mark{font-size:11px;font-weight:800;color:#8A6A16;background:rgba(201,162,39,.14);border-radius:6px;padding:2px 6px;margin-inline-start:auto;white-space:nowrap}
@@ -1393,9 +1410,7 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
 .continue-txt{font-size:13.5px;color:#182040;line-height:1.6}
 .continue-go{background:#182040;color:#fff;text-decoration:none;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap}
 
-/* (٢٢/١٢) آراء عملاء — كريمي + إطار ذهبي، بدون نجوم */
-.rv-card{margin:0;background:#FAF8F4;border:1px solid rgba(201,162,39,.55);border-radius:18px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 3px rgba(24,32,64,.06)}
-.rv-qmark{display:block;font-family:Georgia,"Times New Roman",serif;font-size:34px;line-height:.8;height:20px;color:#C9A227}
-.rv-quote{margin:0;font-size:14.5px;line-height:1.9;color:#182040;overflow-wrap:anywhere}
-.rv-who{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:12px;line-height:1.6;color:#5F6D7C}
-.rv-who b{color:#182040;font-size:13px}
+/* صفحات الأقسام التسويقية (٢٢/١٢): قائمة «شوف كمان» — أهداف لمس ٤٤px */
+.also-links{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:14px 0 0;padding:0}
+.also-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:#FAF8F4;color:#182040;font-weight:700;font-size:14px;text-decoration:none}
+.also-links a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
