@@ -1244,36 +1244,60 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     if (waBtn) waBtn.addEventListener('click', () => track('whatsapp_click', { item_id: p.slug, item_name: p.name, location: 'pdp' }));
     const barAdd = $('#bar-add'); if (barAdd) barAdd.addEventListener('click', doAdd);
     paint();
-    /* نبدأ على أرخص اختيار بعد أول رسم، عشان السعر اللي العميل شافه على الكارت
-       هو اللي يلاقيه هنا، ومهما كان ترتيب السكربتات */
-    setTimeout(function () {
-      /* الكارت بيشاور على مقاس معيّن: نفتح عليه بدل أرخص مقاس */
-      try {
-        const qp = new URLSearchParams(location.search);
-        if (qp.has('vi')) {
-          const pv = parseInt(qp.get('vi'), 10);
-          if (p.variants[pv]) {
-            vi = pv;
-            const pu = parseInt(qp.get('ui') || '0', 10);
-            ui = Math.min(isNaN(pu) ? 0 : pu, p.variants[pv].opts.length - 1);
-            $$('#pdp-variants .opt').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.vi === vi)); });
-            paintUnits(); paint();
-            return;
-          }
-        }
-      } catch (e) {}
-      let best = Infinity, bv = 0, bu = p.variants[0].default;
-      p.variants.forEach(function (v, i) {
-        v.opts.forEach(function (o, k) {
-          if (o && o.price > 0 && o.price < best) { best = o.price; bv = i; bu = k; }
+    /* (٢٣/١٢) الاختيار من الرابط (?vi=&ui=) لازم يتطبّق بعد ما أزرار المقاسات تترسم،
+       والسعر لازم يتأكد إنه اتحدّث فعلًا — مش مجرد نداء paint().
+       قبل كده كان بيقرا مرة واحدة على setTimeout(0)، وأحيانًا السعر يفضل سعر أول مقاس. */
+    (function applyQueryChoice() {
+      var qp = null;
+      try { qp = new URLSearchParams(location.search); } catch (e) {}
+      var pv = (qp && qp.has('vi')) ? parseInt(qp.get('vi'), 10) : NaN;
+      var want = (!isNaN(pv) && p.variants[pv]) ? pv : -1;
+      var pu = qp ? parseInt(qp.get('ui') || '0', 10) : 0;
+      var tries = 0;
+      function textPrice() {
+        return String((priceEl && (priceEl.textContent || priceEl.innerText)) || '').replace(/[^\d]/g, '');
+      }
+      function expectedFor(k) {
+        var vv = p.variants[k]; if (!vv || !vv.opts || !vv.opts.length) return null;
+        var uu = Math.min(isNaN(pu) ? 0 : pu, vv.opts.length - 1);
+        var o = vv.opts[uu]; return o ? Number(o.price) : null;
+      }
+      function cheapest() {
+        var best = Infinity, bv = 0, bu = p.variants[0].default;
+        p.variants.forEach(function (v, i) {
+          v.opts.forEach(function (o, k) {
+            if (o && o.price > 0 && o.price < best) { best = o.price; bv = i; bu = k; }
+          });
         });
-      });
-      const v = p.variants[bv];
-      if (!v || !v.opts[bu]) return;
-      vi = bv; ui = bu;
-      $$('#pdp-variants .opt').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.vi === vi)); });
-      paintUnits(); paint();
-    }, 0);
+        var v = p.variants[bv];
+        if (!v || !v.opts[bu]) return false;
+        vi = bv; ui = bu;
+        $$('#pdp-variants .opt').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.vi === vi)); });
+        paintUnits(); paint();
+        return true;
+      }
+      function step() {
+        tries++;
+        var btns = $$('#pdp-variants .opt');
+        var exp = want >= 0 ? expectedFor(want) : null;
+        var shown = textPrice();
+        var okNow = (exp != null) && shown && shown.indexOf(String(exp)) >= 0;
+        if (want >= 0 && btns.length > want) {
+          /* بنضغط الزرار نفسه، وبنفضل نأكد أول ٤ ثواني: خريطة الأسعار بتوصل بعد
+             الرسم وبترجع ترسم من أول مقاس، فالتأكيد لازم يستمر بعدها. */
+          if (!okNow || tries < 20) {
+            try { btns[want].click(); } catch (e) {}
+            var ubs = document.querySelectorAll('#pdp-units .opt');
+            var ub = ubs[Math.min(isNaN(pu) ? 0 : pu, ubs.length - 1)];
+            if (ub) { try { ub.click(); } catch (e) {} }
+          }
+        } else if (want < 0) {
+          if (tries === 1) cheapest();
+        }
+        if (tries < 20) setTimeout(step, 200);
+      }
+      step();
+    })();
     paint();
     track('view_item', { item_id: p.slug, item_name: p.name, value: opt().price, currency: 'EGP' });
   }

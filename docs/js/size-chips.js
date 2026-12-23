@@ -71,11 +71,12 @@
         var slug = slugOf(c), vn = norm(c.getAttribute('data-vn'));
         var vi = viMap[slug + '|' + vn];
         var p = priceOf(c);
-        var ok = p > 0 && vi != null;
-        var el = document.createElement(ok ? 'a' : 'span');
-        el.className = 'size-chip' + (ok ? '' : ' is-out');
-        el.textContent = labelOf(c, fam.name) + (p > 0 ? ' · ' + fmt(p) : ' · غير متاح');
-        if (ok) el.href = '/p/' + slug + '/?vi=' + vi;
+        var hasPrice = p > 0;
+        var el = document.createElement(hasPrice ? 'a' : 'span');
+        el.className = 'size-chip' + (hasPrice ? '' : ' is-out');
+        el.textContent = labelOf(c, fam.name) + (hasPrice ? ' · ' + fmt(p) : ' · غير متاح');
+        /* المقاس مش موجود في صفحة المنتج = لينك للصفحة من غير ?vi= (مفيش رقم غلط) */
+        if (hasPrice) el.href = '/p/' + slug + '/' + (vi != null ? '?vi=' + vi : '');
         else el.setAttribute('aria-disabled', 'true');
         box.appendChild(el);
         chips++;
