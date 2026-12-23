@@ -212,7 +212,8 @@ def main():
             alerts = {}
         print(json.dumps({'ok': True, 'checked': ok_list}, ensure_ascii=False))
 
-    json.dump({'at': now.isoformat(), 'problems': problems, 'ok': not problems, 'alerts': alerts},
+    # من غير 'at': لو الحالة ما اتغيرتش الملف ما يتغيرش، فمفيش كوميت في الريبو
+    json.dump({'problems': problems, 'ok': not problems, 'alerts': alerts},
               open(STATE, 'w', encoding='utf-8'))
     sys.exit(0 if not problems else 1)
 
