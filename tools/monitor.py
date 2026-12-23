@@ -90,7 +90,10 @@ def telegram(text):
 def main():
     now = datetime.datetime.now(datetime.timezone.utc)
     # تشغيل يدوي من GitHub = رسالة اختبار، عشان نتأكد إن القناة شغالة فعلًا
-    if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch':
+    forced = os.environ.get('FORCED_ALERT_TEXT', '').strip()
+    if forced:
+        print('forced alert:', telegram(forced))
+    if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and not forced:
         test = ('[اختبار مراقبة] رسالة تجربة من الفحص الخارجي لموقع دراز — مش عطل حقيقي. '
                 'لو وصلتك، يبقى قناة التنبيهات شغالة. ' + now.strftime('%Y-%m-%d %H:%M UTC'))
         print('test alert sent:', telegram(test))
@@ -118,6 +121,22 @@ def main():
             problems.append('النسخة الاحتياطية قديمة: آخر سحب من %d دقيقة' % age_min)
     except Exception as e:
         problems.append('ملف حالة النسخة الاحتياطية مش مقروء: %s' % str(e)[:60])
+
+    # حيوية طابور الشيت المحاسبي (Apps Script admin route — guardsHealth بدون مفتاح)
+    try:
+        _, body = fetch('https://script.google.com/macros/s/AKfycbym2MQ41NjgIiESJ-x7iwlVRFb2jeeAxjaHw2Kb-Ig3CeBK9ntI-7MCduOggYhtuMDh/exec?ad=guardsHealth')
+        h = json.loads(body.decode('utf-8', 'replace'))
+        live = (h or {}).get('live') or {}
+        if not h.get('ok'):
+            problems.append('الشيت: رد guardsHealth مش ok')
+        elif live.get('stale') is True:
+            problems.append('الشيت: طابور المعالجة واقف (عمر آخر دورة %s دقيقة)' % live.get('ageMin'))
+        elif isinstance(live.get('ageMin'), (int, float)) and live['ageMin'] > 20:
+            problems.append('الشيت: آخر دورة قبل %s دقيقة' % live['ageMin'])
+        else:
+            ok_list.append('الشيت')
+    except Exception as e:
+        problems.append('الشيت: %s' % str(e)[:60])
 
     prev = {}
     try:
