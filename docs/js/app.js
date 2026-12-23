@@ -297,34 +297,66 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   const liveFor = (slug, vn, un) => (LIVE ? LIVE[pKey(slug, vn, un)] : null);
   const priceOfSlug = (slug, fallback) => (LIVE_SLUG && LIVE_SLUG[slug] != null ? LIVE_SLUG[slug] : fallback);
 
-  /* ---------------- حالة السعر (٢٢/١٢) ----------------
-     قرار إسلام: «متبيعش بسعر قديم». السعر المطبوع في الصفحة بيتولّد من الخدمة
-     وقت البناء، لكن لو الخدمة مش رادة وقت الزيارة — أو راجعة نسخة احتياطية
-     قديمة — السعر الظاهر بيبقى «السعر بيتحدّث» وزرار الشراء بيتقفل، بدل ما
-     نبيع برقم ممكن يكون اتغيّر في الشيت. */
-  /* الحالة بتبدأ «محلولة»: السعر اللي في الصفحة اتولّد من الخدمة وقت البناء
-     (ومتبصّم بوقتها)، فهو سعر خدمة مش رقم قديم مكتوب بإيد. القفل بيشتغل لما
-     الخدمة تفشل وقت الزيارة أو ترجّع نسخة احتياطية — مش قبل كده. */
-  /* (٢٣/١٢) قرار إسلام: السعر الظاهر بييجي من الخدمة وقت الطلب. الصفحة بتوصل
-     وفيها «السعر بيتحدّث» مش رقم — فالحالة تبدأ loading، والزرار مقفول، والرقم
-     بيتكتب لما /api/prices يرد. لو الخدمة وقعت: نفس النص والقفل، ومفيش بيع. */
-  const PRICE = { state: 'loading', at: null, source: 'service' };
+  /* ---------------- حالة السعر (٢٤/١٢) ----------------
+     السعر الظاهر بييجي من آخر لقطة محفوظة وقت البناء، وحد الأمان ٤٥ دقيقة
+     بيتحكم فيه: طازج = رقم، قديم/مفقود = مفيش نص خالص. */
+  const PRICE = { state: 'ready', at: null, source: 'snapshot' };
   try { window.__drazPrice = PRICE; } catch (e) {}
-  const PRICE_TXT = 'السعر بيتحدّث';
   const priceReady = () => PRICE.state === 'ready';
-  function priceNotice(text) {
-    let bar = document.getElementById('priceStateBar');
-    if (!bar) {
-      bar = document.createElement('div');
-      bar.id = 'priceStateBar';
-      bar.setAttribute('dir', 'rtl');
-      bar.setAttribute('role', 'status');
-      bar.style.cssText = 'background:#fff7e0;color:#5a4600;border-bottom:1px solid #e8d9a8;padding:8px 12px;font-size:13px;line-height:1.6;text-align:center';
-      if (document.body) document.body.insertBefore(bar, document.body.firstChild);
-    }
-    bar.textContent = text;
-    return bar;
+
+  /* ---------------- حد أمان عمر اللقطة (٢٤/١٢) ----------------
+     قرار إسلام: السعر مرجعه الشيت، وسعر قديم معروض = وعد غلط.
+     أقل من الحد: السعر يظهر عادي. أقدم من الحد: **مفيش رقم خالص** — ولا شرح
+     ولا لافتة، والزرار «اطلب السعر على واتساب».
+     الحد من التردد الفعلي: قياس /api/prices في ٢٣–٢٤/١٢ طلع ageMin بين ٨ و١١
+     دقيقة (المزامنة بترفع دفعة كل ~١٠ دقايق)، فالحد ٤٥ دقيقة = ٤ أضعاف التأخر. */
+  const PRICE_MAX_AGE_MIN = 45;
+  let PRICE_VERIFIED = false;
+  function stampAgeMin() {
+    try {
+      const m = document.querySelector('meta[name="draz-prices"]');
+      const at = m && String(m.getAttribute('content') || '').split('@')[1];
+      if (!at) return null;
+      const t = Date.parse(at);
+      return isFinite(t) ? (Date.now() - t) / 60000 : null;
+    } catch (e) { return null; }
   }
+  function hidePriceUI() {
+    PRICE_VERIFIED = false;
+    try { window.__drazPriceVerified = false; } catch (e) {}
+    document.querySelectorAll('#pdp-price, #bar-price, .amount').forEach((el) => { el.textContent = ''; });
+    document.querySelectorAll('.price-cur, .price-unit').forEach((el) => { el.textContent = ''; });
+    const wa = 'https://wa.me/201044880824';
+    const asWa = (b) => {
+      const a = document.createElement('a');
+      a.className = b.className || 'btn btn-whatsapp btn-lg';
+      a.href = wa; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = 'اطلب السعر على واتساب';
+      if (b.id) a.id = b.id + '-wa';
+      b.replaceWith(a);
+      return a;
+    };
+    ['pdp-add', 'pdp-buynow', 'bar-add'].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) asWa(b);
+    });
+    document.querySelectorAll('[data-add]').forEach((b) => { asWa(b); });
+    const sb = document.getElementById('order-send');
+    if (sb) { sb.textContent = 'اطلب السعر على واتساب'; sb.setAttribute('data-price-unverified', '1'); }
+  }
+  function markPriceVerified(atIso) {
+    const t = atIso ? Date.parse(atIso) : NaN;
+    const age = isFinite(t) ? (Date.now() - t) / 60000 : stampAgeMin();
+    if (age != null && age <= PRICE_MAX_AGE_MIN) {
+      PRICE_VERIFIED = true;
+      try { window.__drazPriceVerified = true; window.__drazPriceAgeMin = Math.round(age); } catch (e) {}
+      return true;
+    }
+    hidePriceUI();
+    return false;
+  }
+  try { window.__drazHidePriceUI = hidePriceUI; } catch (e) {}
+  /* (٢٤/١٢) اتشال شريط حالة السعر نهائيًا — مفيش أي كلام تقني للعميل. */
   function lockBuy() {
     ['pdp-add', 'bar-add', 'pdp-buynow', 'order-send'].forEach((id) => {
       const b = document.getElementById(id);
@@ -339,23 +371,9 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   }
   /* الخدمة مش رادة (أو بترجّع نسخة قديمة): مفيش سعر معروض ومفيش شراء. */
   function priceUnavailable() {
+    /* (٢٤/١٢) خدمة الأسعار مش رادة: مفيش رسالة للعميل ومفيش قفل للشراء.
+       الصفحة بتفضل على السعر المولّد من آخر لقطة محفوظة وقت البناء. */
     PRICE.state = 'stale';
-    lockBuy();
-    /* (٢٣/١٢) الرقم بيتاخد من زرار واتساب الرسمي اللي في الصفحة نفسها، مش ثابت في
-       الكود — عشان ما يبقاش فيه رقمين مختلفين لو الرقم اتغيّر في الموقع يوم من الأيام. */
-    let waNo = '';
-    try {
-      const a = document.querySelector('a[href*="wa.me/"]');
-      const m = a && /wa\.me\/(\d{8,15})/.exec(a.getAttribute('href') || '');
-      if (m) waNo = m[1];
-    } catch (e) {}
-    priceNotice(PRICE_TXT + ' — بنأكد الأسعار من الشيت دلوقتي.' + (waNo ? ' كلّمنا على واتساب ' + waNo + ' ونقولك السعر الحالي قبل أي طلب.' : ''));
-    $$('.amount').forEach((el) => { el.textContent = PRICE_TXT; el.classList.add('amount-pending'); });
-    const pEl = document.getElementById('pdp-price');
-    if (pEl) pEl.textContent = PRICE_TXT;
-    const bEl = document.getElementById('bar-price');
-    if (bEl) bEl.textContent = PRICE_TXT;
-    try { if (window.__drazPdpPaint) window.__drazPdpPaint(); } catch (e) {}
   }
 
   /* جمع العدد بالعربي: من ٣ لـ١٠ «أصناف»، وغير كده «صنف» (١، ٢، ١١ وفوق) */
@@ -569,7 +587,12 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     const cartTotal = cart.reduce((s, x) => s + x.q, 0);
     if (cartTotal + qty > MAX_TOTAL) { say(OVER_MSG); return; }
     const before = found ? found.q : 0;
-    if (found) found.q = Math.min(MAX_Q, Math.max(found.q + qty, minOf(found)));
+    if (found) {
+      found.q = Math.min(MAX_Q, Math.max(found.q + qty, minOf(found)));
+      /* (٢٤/١٢) سعر الصنف في السلة يتحدّث مع كل إضافة. */
+      if (item.p != null) found.p = item.p;
+      if (item.ep != null) found.ep = item.ep; else delete found.ep;
+    }
     else cart.push(Object.assign({}, item, { q: Math.min(MAX_Q, Math.max(qty, minOf(item))) }));
     save(); renderCart();
     /* لو الكمية ما زادتش (وصلنا للسقف) مينفعش نقول «اتضاف» — العميل لازم يعرف إن مفيش حاجة اتضافت */
@@ -1007,8 +1030,14 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       ev.preventDefault();
       try {
         const it = JSON.parse(addBtn.dataset.add);
-        add(it, 1);
-        track('add_to_cart', { item_id: it.s, item_name: it.n + (it.vn ? ' — ' + it.vn : ''), value: it.p, quantity: 1, currency: 'EGP' });
+        /* (٢٤/١٢) السعر اللي بيدخل السلة بيتقرا من /api/prices وقت الإضافة،
+           مش من data-add. السبب: data-add رقم مولّد وقت البناء، ولو السعر
+           اتغيّر في الشيت بعد البناء، العميل كان بيضيف للسلة بسعر قديم
+           (اتقاس: ٥ أصناف من ٣٩ كانوا أقل من سعر الشيت). */
+        const lv = liveFor(it.s, it.vn, it.un);
+        const priced = Object.assign({}, it, lv ? { p: lv.l, ep: lv.off ? lv.p : undefined } : {});
+        add(priced, 1);
+        track('add_to_cart', { item_id: priced.s, item_name: priced.n + (priced.vn ? ' — ' + priced.vn : ''), value: priced.p, quantity: 1, currency: 'EGP' });
       } catch (e) {}
       return;
     }
@@ -1118,8 +1147,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const effP = lv ? lv.p : (d ? d.p : o.price);
       const off = priced && !!lv && effP < listP;
       if (!priced) {
-        priceEl.textContent = PRICE_TXT;
-        lockBuy();
+        /* (٢٤/١٢) مفيش رقم جديد من الخدمة: نسيب اللي في الصفحة زي ما هو. */
       } else {
         priceEl.innerHTML = off
           ? `<s class="price-was">${money(listP)}</s> <span class="price-off">${money(effP)}</span>`
@@ -1242,9 +1270,8 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         : (off
           ? `الإجمالي بعد الخصم: <b>${money2(effP * qty)} جنيه</b> <span class="sum-line-off">· الأساسي ${money2(listP * qty)} جنيه · وفّرت ${money2((listP - effP) * qty)} جنيه</span>`
           : `الإجمالي: <b>${money2(listP * qty)} جنيه</b>`);
-      barPrice.innerHTML = !priced
-        ? PRICE_TXT
-        : ('<span class="pair">' + (off
+      /* (٢٤/١٢) مفيش سعر من الخدمة: الشريط بيفضل على الرقم المولّد من اللقطة. */
+      if (priced) barPrice.innerHTML = ('<span class="pair">' + (off
           ? `<s class="price-was">${money(listP)}</s><span class="price-off">${money(effP)}</span>`
           : money(listP)) + '</span> <span style="font-size:13px;font-weight:700">جنيه</span>');
       barUnit.textContent = o.unit;
@@ -1298,11 +1325,6 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const dd = o.d || null;
       const lv = liveFor(p.slug, v.name, o.unit);
       /* الخدمة واقعة = مفيش إضافة للسلة. سعر البناء هو سعر الخدمة وقت البناء. */
-      if (!priceReady()) {
-        priceUnavailable();
-        priceNotice(PRICE_TXT + ' — استنى ثانية أو كلّمنا على واتساب 01044880824 ونأكدلك السعر قبل أي طلب.');
-        return;
-      }
       add({ s: p.slug, v: vi, u: ui, n: p.name, vn: vname(), un: o.unit,
         p: lv ? lv.l : o.price,
         ep: lv && lv.off ? lv.p : undefined,
@@ -1891,12 +1913,6 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     let sendLock = 0, sending = false;
     const sendBtn = $('#order-send');
     /* (٢٢/١٢) مفيش إرسال طلب بأسعار مش مؤكدة من الخدمة. */
-    if (sendBtn) sendBtn.addEventListener('click', (ev) => {
-      if (priceReady()) return;
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      priceNotice(PRICE_TXT + ' — بنأكد أسعار السلة من الشيت قبل ما نبعت الطلب. استنى ثانية أو كلّمنا على واتساب 01044880824.');
-    }, true);
     const errBox = $('#order-error'), errMsg = $('#order-error-msg'), errWa = $('#order-error-wa');
     const hpEl = $('#o-hp');
     const BTN_LABEL = sendBtn ? sendBtn.textContent : 'ابعت الطلب';
@@ -1978,9 +1994,18 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         if (sendBtn) sendBtn.click();
       });
     });
-    if (sendBtn) sendBtn.addEventListener('click', async () => {
+    if (sendBtn) sendBtn.addEventListener('click', async (ev) => {
       if (sending || Date.now() < sendLock) return;      // ضغطة واحدة على الطلب
       if (!cart.length) return;
+      /* (٢٤/١٢) ممنوع طلب برقم غير متحقق: بيتحوّل «طلب سعر» على واتساب من غير إجمالي. */
+      if (!PRICE_VERIFIED) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        const txt = cart.map(i => i.n + (i.vn ? ' — ' + i.vn : '') + ' × ' + i.q + ' ' + (i.un || '')).join('\n');
+        const waUrl = 'https://wa.me/201044880824?text=' + encodeURIComponent('السلام عليكم، عايز أعرف السعر:\n' + txt + '\n\n(من موقع دراز للتجارة)');
+        window.open(waUrl, '_blank', 'noopener');
+        return;
+      }
       if (!validate()) {
         /* مفيش أي خانة بتتمسح هنا: اللي العميل كتبه بيفضل زي ما هو،
            وبنحفظه كمان كمسودة لو الصفحة اتقفلت أو اتعمل لها تحديث. */
@@ -2360,8 +2385,16 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     if (window.__drazPdpPaint) { try { window.__drazPdpPaint(); } catch (e) {} }
   }
   try { window.__drazApplyLive = applyLivePrices; } catch (e) {}
+  /* (٢٤/١٢) الحكم من بصمة البناء نفسها قبل أي شبكة. */
+  (function () {
+    const age = stampAgeMin();
+    if (age == null || age > PRICE_MAX_AGE_MIN) hidePriceUI();
+    else { PRICE_VERIFIED = true; try { window.__drazPriceVerified = true; window.__drazPriceAgeMin = Math.round(age); } catch (e) {} }
+  })();
   fetch('/api/prices').then(r => r.ok ? r.json() : null).then(d => {
-    if (!d || !d.ok || !d.items) { priceUnavailable(); return; }
+    if (!d || !d.ok || !d.items) { priceUnavailable(); markPriceVerified(null); return; }
+    /* (٢٤/١٢) قبل أي رسم: لقطة أقدم من حد الأمان = مفيش رقم خالص. */
+    if (!markPriceVerified(d.at || d.fallback_at)) return;
     /* الوحدة جزء من مفتاح سعر المزامنة. لو الوحدة اللي على الموقع اتغيّرت
        والسطر في الشيت لسه بالوحدة القديمة، السطر ده قديم وبيتجاهل لحد ما
        الشيت يتصحّح (سينا باك: الشيت لسه «عمود» والموقع بقى «كرتونة»). */
