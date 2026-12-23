@@ -38,11 +38,16 @@ def mirror_last_success():
     if not tok or not repo:
         return None
     url = 'https://api.github.com/repos/%s/actions/workflows/mirror.yml/runs?status=success&per_page=1' % repo
-    req = urllib.request.Request(url, headers={'authorization': 'Bearer ' + tok,
-                                               'accept': 'application/vnd.github+json',
-                                               'user-agent': 'DRAZ-monitor/1.0'})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        d = json.loads(r.read().decode('utf-8', 'replace'))
+    headers = {'accept': 'application/vnd.github+json', 'user-agent': 'DRAZ-monitor/1.0'}
+    try:
+        req = urllib.request.Request(url, headers=dict(headers, authorization='Bearer ' + tok))
+        with urllib.request.urlopen(req, timeout=20) as r:
+            d = json.loads(r.read().decode('utf-8', 'replace'))
+    except Exception:
+        # التوكن من غير صلاحية actions:read بيرجع 403/404 — بنقرا بدون توكن (المستودع عام)
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=20) as r:
+            d = json.loads(r.read().decode('utf-8', 'replace'))
     runs = d.get('workflow_runs') or []
     if not runs:
         return None
