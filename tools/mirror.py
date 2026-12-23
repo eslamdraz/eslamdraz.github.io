@@ -44,6 +44,16 @@ def save(url, data):
     stats['bytes'] += len(data)
 
 
+def is_cf_obfuscated(u):
+    """لينك تعمية إيميل من كلاودفلير: /cdn-cgi/l/email-protection#<هاش>.
+    ده مش مسار حقيقي على السيرفر: السكربت email-decode.min.js بيحوّله في المتصفح
+    لـ mailto: قبل ما الزائر يشوفه، فطلبه بيرجّع ٤٠٤ دايمًا ومالوش لازمة.
+    الاستثناء ضيّق عن قصد — لازم المسار يبدأ بـ /cdn-cgi/ ويكون فيه هاش —
+    عشان أي ٤٠٤ حقيقي (صورة أو ملف أو صفحة) يفضل يتحسب في failed_refs."""
+    p = urllib.parse.urlparse(u)
+    return p.path.startswith('/cdn-cgi/') and bool(p.fragment)
+
+
 def norm(u, page_path):
     if not u or u.startswith(('#', 'data:', 'mailto:', 'tel:', 'javascript:', '//')):
         return None
@@ -82,6 +92,8 @@ def crawl():
         for c in cands:
             full = norm(c, urllib.parse.urlparse(url).path)
             if not full:
+                continue
+            if is_cf_obfuscated(full):
                 continue
             p = urllib.parse.urlparse(full)
             if (not p.query) and (p.path.endswith('/') or not os.path.splitext(p.path)[1]):
