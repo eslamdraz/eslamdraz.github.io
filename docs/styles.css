@@ -1431,3 +1431,6 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
   animation:draz-spin .8s linear infinite}
 @keyframes draz-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.btn.is-loading::after{animation:none}}
+
+/* (٢٣/١٢) وقت تحميل السعر: نفس المكان والحجم، لون رمادي هادي. مفيش «غير متوفر» ولا صفر. */
+#pdp-price.price-pending, #bar-price.price-pending, .amount-pending { color: #9aa0a6; font-weight: 500; }

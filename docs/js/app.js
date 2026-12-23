@@ -305,7 +305,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   /* الحالة بتبدأ «محلولة»: السعر اللي في الصفحة اتولّد من الخدمة وقت البناء
      (ومتبصّم بوقتها)، فهو سعر خدمة مش رقم قديم مكتوب بإيد. القفل بيشتغل لما
      الخدمة تفشل وقت الزيارة أو ترجّع نسخة احتياطية — مش قبل كده. */
-  const PRICE = { state: 'ready', at: null, source: 'build' };
+  /* (٢٣/١٢) قرار إسلام: السعر الظاهر بييجي من الخدمة وقت الطلب. الصفحة بتوصل
+     وفيها «السعر بيتحدّث» مش رقم — فالحالة تبدأ loading، والزرار مقفول، والرقم
+     بيتكتب لما /api/prices يرد. لو الخدمة وقعت: نفس النص والقفل، ومفيش بيع. */
+  const PRICE = { state: 'loading', at: null, source: 'service' };
   try { window.__drazPrice = PRICE; } catch (e) {}
   const PRICE_TXT = 'السعر بيتحدّث';
   const priceReady = () => PRICE.state === 'ready';
@@ -338,7 +341,15 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   function priceUnavailable() {
     PRICE.state = 'stale';
     lockBuy();
-    priceNotice(PRICE_TXT + ' — بنأكد الأسعار من الشيت دلوقتي. كلّمنا على واتساب 01044880824 ونقولك السعر الحالي قبل أي طلب.');
+    /* (٢٣/١٢) الرقم بيتاخد من زرار واتساب الرسمي اللي في الصفحة نفسها، مش ثابت في
+       الكود — عشان ما يبقاش فيه رقمين مختلفين لو الرقم اتغيّر في الموقع يوم من الأيام. */
+    let waNo = '';
+    try {
+      const a = document.querySelector('a[href*="wa.me/"]');
+      const m = a && /wa\.me\/(\d{8,15})/.exec(a.getAttribute('href') || '');
+      if (m) waNo = m[1];
+    } catch (e) {}
+    priceNotice(PRICE_TXT + ' — بنأكد الأسعار من الشيت دلوقتي.' + (waNo ? ' كلّمنا على واتساب ' + waNo + ' ونقولك السعر الحالي قبل أي طلب.' : ''));
     $$('.amount').forEach((el) => { el.textContent = PRICE_TXT; el.classList.add('amount-pending'); });
     const pEl = document.getElementById('pdp-price');
     if (pEl) pEl.textContent = PRICE_TXT;
@@ -1117,6 +1128,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
            قبل ما /api/prices يرجع، فـlockBuy() بيقفل الأزرار — وما كانش فيه أي مسار
            بيفك القفل بعد كده، فالزرار يفضل مقفول للأبد حتى والسعر ظاهر والصنف متاح.
            الشرط بيسيب حالة «غير متوفر» زي ما هي (النص بيتحط في مسار /api/state). */
+        ['pdp-price', 'bar-price'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.remove('price-pending');
+        });
         ['pdp-add', 'bar-add', 'pdp-buynow'].forEach((id) => {
           const b = document.getElementById(id);
           if (!b) return;
