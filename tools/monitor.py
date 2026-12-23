@@ -31,6 +31,24 @@ def fetch(url, timeout=25):
         return r.status, r.read(200000)
 
 
+def mirror_last_success():
+    """آخر تشغيل ناجح لوركفلو المرآة من GitHub Actions API — المقياس الصح للحياة."""
+    tok = os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN')
+    repo = os.environ.get('GITHUB_REPOSITORY')
+    if not tok or not repo:
+        return None
+    url = 'https://api.github.com/repos/%s/actions/workflows/mirror.yml/runs?status=success&per_page=1' % repo
+    req = urllib.request.Request(url, headers={'authorization': 'Bearer ' + tok,
+                                               'accept': 'application/vnd.github+json',
+                                               'user-agent': 'DRAZ-monitor/1.0'})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        d = json.loads(r.read().decode('utf-8', 'replace'))
+    runs = d.get('workflow_runs') or []
+    if not runs:
+        return None
+    return datetime.datetime.fromisoformat(runs[0]['created_at'].replace('Z', '+00:00'))
+
+
 def alert_via_watchdog(text):
     """POST /alert على وركر draz-watchdog — بيرجّع نتيجة الإرسال الحقيقية وmessage_id."""
     if not WATCHDOG_ALERT_URL or not WATCHDOG_ALERT_KEY:
@@ -101,24 +119,35 @@ def main():
             code, body = fetch(url)
             text = body.decode('utf-8', 'replace')
             if code != want:
-                problems.append('%s: رد %s (المتوقع %s)' % (name, code, want))
+                problems.append({'key': 'check:' + name, 'text': '%s: رد %s (المتوقع %s)' % (name, code, want)})
             elif marker and marker not in text:
-                problems.append('%s: الرد مش فيه %s' % (name, marker))
+                problems.append({'key': 'check:' + name, 'text': '%s: الرد مش فيه %s' % (name, marker)})
             else:
                 ok_list.append(name)
         except Exception as e:
-            problems.append('%s: %s' % (name, str(e)[:80]))
+            problems.append({'key': 'check:' + name, 'text': '%s: %s' % (name, str(e)[:80])})
 
-    # عمر النسخة الاحتياطية: لو آخر سحب أقدم من ٣ ساعات يبقى السحب واقف
+    # النسخة الاحتياطية (المرآة): نقيس آخر تشغيل ناجح للمزامنة نفسها، مش وقت آخر تغيير محتوى.
+    # mirror-status.json بيرجع نفس mirrored_at لو المحتوى ما اتغيرش — فقياسه بيدّي إنذار كاذب.
     try:
-        _, body = fetch('https://eslamdraz.github.io/mirror-status.json')
-        st = json.loads(body.decode('utf-8'))
-        at = datetime.datetime.fromisoformat(st['mirrored_at'].replace('Z', '+00:00'))
-        age_min = (now - at).total_seconds() / 60
-        if age_min > 180:
-            problems.append('النسخة الاحتياطية قديمة: آخر سحب من %d دقيقة' % age_min)
+        last_run = mirror_last_success()
+        if last_run is not None:
+            age_min = (now - last_run).total_seconds() / 60
+            if age_min > 90:
+                problems.append({'key': 'mirror_stale', 'text': 'النسخة الاحتياطية واقفة: آخر مزامنة ناجحة قبل %d دقيقة' % age_min})
+            else:
+                ok_list.append('النسخة الاحتياطية')
+        else:
+            _, body = fetch('https://eslamdraz.github.io/mirror-status.json')
+            st = json.loads(body.decode('utf-8'))
+            at = datetime.datetime.fromisoformat(st['mirrored_at'].replace('Z', '+00:00'))
+            age_min = (now - at).total_seconds() / 60
+            if age_min > 1440:
+                problems.append({'key': 'mirror_stale', 'text': 'ملف النسخة الاحتياطية قديم: آخر تغيير محتوى قبل %d دقيقة' % age_min})
+            else:
+                ok_list.append('النسخة الاحتياطية')
     except Exception as e:
-        problems.append('ملف حالة النسخة الاحتياطية مش مقروء: %s' % str(e)[:60])
+        problems.append({'key': 'mirror_status', 'text': 'ملف حالة النسخة الاحتياطية مش مقروء: %s' % str(e)[:60]})
 
     # حيوية طابور الشيت المحاسبي (Apps Script admin route — guardsHealth بدون مفتاح)
     try:
@@ -126,38 +155,60 @@ def main():
         h = json.loads(body.decode('utf-8', 'replace'))
         live = (h or {}).get('live') or {}
         if not h.get('ok'):
-            problems.append('الشيت: رد guardsHealth مش ok')
+            problems.append({'key': 'sheet', 'text': 'الشيت: رد guardsHealth مش ok'})
         elif live.get('stale') is True:
-            problems.append('الشيت: طابور المعالجة واقف (عمر آخر دورة %s دقيقة)' % live.get('ageMin'))
+            problems.append({'key': 'sheet', 'text': 'الشيت: طابور المعالجة واقف (عمر آخر دورة %s دقيقة)' % live.get('ageMin')})
         elif isinstance(live.get('ageMin'), (int, float)) and live['ageMin'] > 20:
-            problems.append('الشيت: آخر دورة قبل %s دقيقة' % live['ageMin'])
+            problems.append({'key': 'sheet', 'text': 'الشيت: آخر دورة قبل %s دقيقة' % live['ageMin']})
         else:
             ok_list.append('الشيت')
     except Exception as e:
-        problems.append('الشيت: %s' % str(e)[:60])
+        problems.append({'key': 'sheet', 'text': 'الشيت: %s' % str(e)[:60]})
 
     prev = {}
     try:
         prev = json.load(open(STATE, encoding='utf-8'))
     except Exception:
         prev = {}
-    was_down = bool(prev.get('problems'))
+    prev_problems = prev.get('problems') or []
+    prev_keys = set(p.get('key') for p in prev_problems if isinstance(p, dict))
+    was_down = bool(prev_problems)
+    alerts = prev.get('alerts') or {}
+    COOLDOWN_MIN = 60
+
+    def cairo(t):
+        return t.astimezone(datetime.timezone(datetime.timedelta(hours=2))).strftime('%Y-%m-%d %H:%M')
 
     if problems:
-        msg = '🚨 فحص دراز — مشكلة\n' + '\n'.join('• ' + p for p in problems) + \
-              '\nالوقت: ' + now.astimezone(datetime.timezone(datetime.timedelta(hours=2))).strftime('%Y-%m-%d %H:%M') + ' (القاهرة)'
-        # تنبيه واحد لكل عطل جديد؛ لو لسه فيه عطل ما بنكررش كل ١٠ دقايق
-        new = [p for p in problems if p not in (prev.get('problems') or [])]
-        if new:
-            telegram(msg)
-        print(json.dumps({'ok': False, 'problems': problems, 'alerted': bool(new)}, ensure_ascii=False))
+        due = []
+        for p in problems:
+            last = alerts.get(p['key'])
+            if last:
+                try:
+                    last_dt = datetime.datetime.fromisoformat(last)
+                    if (now - last_dt).total_seconds() / 60 < COOLDOWN_MIN and p['key'] in prev_keys:
+                        continue
+                except Exception:
+                    pass
+            elif p['key'] in prev_keys:
+                continue
+            due.append(p)
+        if due:
+            msg = '🚨 فحص دراز — مشكلة\n' + '\n'.join('• ' + p['text'] for p in due) + \
+                  '\nالوقت: ' + cairo(now) + ' (القاهرة)'
+            if telegram(msg):
+                for p in due:
+                    alerts[p['key']] = now.isoformat()
+        print(json.dumps({'ok': False, 'problems': [p['text'] for p in problems],
+                          'alerted': [p['key'] for p in due]}, ensure_ascii=False))
     else:
         if was_down:
-            telegram('✅ فحص دراز — كل حاجة رجعت شغالة\nالوقت: ' +
-                      now.astimezone(datetime.timezone(datetime.timedelta(hours=2))).strftime('%Y-%m-%d %H:%M') + ' (القاهرة)')
+            telegram('✅ فحص دراز — كل حاجة رجعت شغالة\nالوقت: ' + cairo(now) + ' (القاهرة)')
+            alerts = {}
         print(json.dumps({'ok': True, 'checked': ok_list}, ensure_ascii=False))
 
-    json.dump({'at': now.isoformat(), 'problems': problems, 'ok': not problems}, open(STATE, 'w', encoding='utf-8'))
+    json.dump({'at': now.isoformat(), 'problems': problems, 'ok': not problems, 'alerts': alerts},
+              open(STATE, 'w', encoding='utf-8'))
     sys.exit(0 if not problems else 1)
 
 
