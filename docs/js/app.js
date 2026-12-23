@@ -2948,12 +2948,11 @@ document.addEventListener('click', function (e) {
       const unitEl = document.getElementById('pdp-unit');
       const pageUnit = unitEl ? unitEl.textContent.replace('/', '').trim() : '';
       const unitOk = rec && rec.unit && pageUnit && rec.unit === pageUnit;
+      /* (٢٣/١٢) ممنوع أي سعر من مصدر ثابت (رد /api/state) يترسم على الصفحة:
+         السعر مصدره الوحيد خريطة الأسعار الحية. كان السطر ده بيرسم السعر المخزّن
+         على الخانة والشريط حتى لو الخدمة واقفة — وده اللي كسر قاعدة «مفيش سعر
+         قديم يظهر». الوحدة بس اللي بتتحدّث من هنا. */
       if (rec && rec.price > 0 && unitOk) {
-        const shown = Number(rec.price).toLocaleString('en-US');
-        const p1 = document.getElementById('pdp-price');
-        if (p1) p1.textContent = shown;
-        const p2el = document.getElementById('bar-price');
-        if (p2el) p2el.innerHTML = shown + ' <span style="font-size:13px;font-weight:700">جنيه</span>';
         if (rec.unit) {
           const u1 = document.getElementById('pdp-unit');
           if (u1) u1.textContent = '/ ' + rec.unit;
