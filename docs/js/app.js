@@ -323,11 +323,14 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     return bar;
   }
   function lockBuy() {
-    ['pdp-add', 'bar-add', 'order-send'].forEach((id) => {
+    ['pdp-add', 'bar-add', 'pdp-buynow', 'order-send'].forEach((id) => {
       const b = document.getElementById(id);
       if (!b) return;
       b.disabled = true;
       b.setAttribute('aria-disabled', 'true');
+      /* (٢٣/١٢) وقت تحميل السعر: الزر معطّل بصريًا والنص زي ما هو.
+         «غير متوفر» بتتكتب بس لما الصنف نفسه مش متاح. */
+      if (id !== 'order-send') { b.classList.add('is-loading'); b.setAttribute('aria-busy', 'true'); }
     });
     $$('[data-add]').forEach((b) => { b.disabled = true; b.setAttribute('aria-disabled', 'true'); });
   }
@@ -1110,6 +1113,19 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         priceEl.innerHTML = off
           ? `<s class="price-was">${money(listP)}</s> <span class="price-off">${money(effP)}</span>`
           : money(listP);
+        /* (٢٣/١٢) فك القفل لما السعر يبقى جاهز. المشكلة اللي اتصلحت: أول رسم بيحصل
+           قبل ما /api/prices يرجع، فـlockBuy() بيقفل الأزرار — وما كانش فيه أي مسار
+           بيفك القفل بعد كده، فالزرار يفضل مقفول للأبد حتى والسعر ظاهر والصنف متاح.
+           الشرط بيسيب حالة «غير متوفر» زي ما هي (النص بيتحط في مسار /api/state). */
+        ['pdp-add', 'bar-add', 'pdp-buynow'].forEach((id) => {
+          const b = document.getElementById(id);
+          if (!b) return;
+          if ((b.textContent || '').trim() === 'غير متوفر') return;
+          b.disabled = false;
+          b.removeAttribute('aria-disabled');
+          b.classList.remove('is-loading');
+          b.removeAttribute('aria-busy');
+        });
       }
       const offBadge = $('#pdp-offer');
       if (offBadge) {
@@ -1250,6 +1266,16 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     });
     qtyEl.addEventListener('blur', () => { qtyEl.value = qty; });
 
+    /* (٢٣/١٢) الكمية تتزامن مع السلة: لو الصنف بنفس المقاس والوحدة موجود أصلًا،
+       الحقل يفتح على كميته بدل ١. */
+    try {
+      const inCart = (cart || []).find(i => i && i.s === p.slug && (+i.v || 0) === vi && (+i.u || 0) === ui);
+      if (inCart && inCart.q) {
+        qty = Math.max(1, Math.min(MAX_Q, parseInt(inCart.q, 10) || 1));
+        qtyEl.value = qty;
+      }
+    } catch (e) {}
+
     function doAdd() {
       const o = opt(), v = p.variants[vi];
       /* مش بنفتح السلة فوق الصفحة: العميل يفضل في مكانه، والشريط تحت بيعدّل
@@ -1269,6 +1295,24 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       track('add_to_cart', { item_id: p.slug, item_name: p.name + (vname() ? ' — ' + vname() : ''), value: o.price * qty, quantity: qty, currency: 'EGP' });
     }
     $('#pdp-add').addEventListener('click', doAdd);
+    /* (٢٣/١٢) «اشتري الآن»: يضيف الكمية المختارة ويودّي على /order/ على طول.
+       بيضاف جنب «ضيف للسلة» — من غير أي تغيير في ترتيب أو شكل الموجود. */
+    (function () {
+      const addBtn = $('#pdp-add');
+      if (!addBtn || document.getElementById('pdp-buynow')) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'pdp-buynow';
+      b.className = 'btn btn-buynow btn-lg';
+      b.textContent = 'اشتري الآن';
+      addBtn.insertAdjacentElement('afterend', b);
+      b.addEventListener('click', () => {
+        if (b.disabled) return;
+        doAdd();
+        if (!priceReady()) return;
+        location.href = '/order/';
+      });
+    })();
     try { document.documentElement.dataset.pdpBound = '1'; } catch (e) {}
     if (waBtn) waBtn.addEventListener('click', () => track('whatsapp_click', { item_id: p.slug, item_name: p.name, location: 'pdp' }));
     const barAdd = $('#bar-add'); if (barAdd) barAdd.addEventListener('click', doAdd);
@@ -2911,11 +2955,13 @@ document.addEventListener('click', function (e) {
         b.removeAttribute('data-add');
       });
       /* زر الشريط السفلي وزر الصفحة مربوطين بالمعرّف مش بالـdata-add */
-      ['pdp-add', 'bar-add'].forEach((id) => {
+      ['pdp-add', 'bar-add', 'pdp-buynow'].forEach((id) => {
         const b = document.getElementById(id);
         if (!b) return;
         b.disabled = true;
         b.setAttribute('aria-disabled', 'true');
+        b.classList.remove('is-loading');
+        b.removeAttribute('aria-busy');
         b.textContent = 'غير متوفر';
       });
     })
