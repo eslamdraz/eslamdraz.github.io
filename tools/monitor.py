@@ -89,14 +89,12 @@ def telegram(text):
 
 def main():
     now = datetime.datetime.now(datetime.timezone.utc)
-    # تشغيل يدوي من GitHub = رسالة اختبار، عشان نتأكد إن القناة شغالة فعلًا
+    # التنبيه الجاهز (inputs.text) بيتبعت زي ما هو — ده مسار اختبار القناة الوحيد.
     forced = os.environ.get('FORCED_ALERT_TEXT', '').strip()
     if forced:
         print('forced alert:', telegram(forced))
-    if os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and not forced:
-        test = ('[اختبار مراقبة] رسالة تجربة من الفحص الخارجي لموقع دراز — مش عطل حقيقي. '
-                'لو وصلتك، يبقى قناة التنبيهات شغالة. ' + now.strftime('%Y-%m-%d %H:%M UTC'))
-        print('test alert sent:', telegram(test))
+    # مفيش رسالة اختبار تلقائية: كل dispatch كان بيبعت رسالة على تليجرام = سبام.
+    # اختبار القناة بقى بـ inputs.text (FORCED_ALERT_TEXT) بس، وبأمر صريح.
     problems, ok_list = [], []
     for name, url, want, marker in CHECKS:
         try:
