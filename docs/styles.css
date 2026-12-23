@@ -329,6 +329,14 @@ bdi{unicode-bidi:isolate}
 .qty input::-webkit-outer-spin-button,.qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .pdp-cta{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
 .pdp-cta .btn{flex:1 1 200px}
+/* (٢٣/١٢) قرار إسلام: «اطلب على واتساب» يرجع جنب الزراير على الديسكتوب — سطر واحد
+   مع «ضيف للسلة» و«اشتري الآن». الموبايل زي ما هو (يلفّ لسطر لوحده).
+   السبب إن كل زرار كان flex-basis 200px فالتلاتة مكانوش بيقعدوا في سطر واحد. */
+@media (min-width: 900px){
+  .pdp-cta{flex-wrap:nowrap}
+  .pdp-cta .btn{flex:1 1 auto;min-width:0}
+  .pdp-cta .btn-whatsapp{flex:0 0 auto;white-space:nowrap}
+}
 .pdp-total{font-size:13.5px;color:var(--muted);margin-top:12px;min-height:22px}
 .pdp-total b{color:var(--navy);font-weight:800}
 .assurance{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:24px}
