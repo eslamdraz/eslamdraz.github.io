@@ -44,7 +44,9 @@
       n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
     })(window);
     window.fbq('init', cfg.pixel);
-    window.fbq('track', 'PageView');
+    /* (٢٣/١٢) الـPageView مش بيتحط في الطابور: fbevents.js بياخد الطابور وقت
+       التهيئة قبل ما يجهز الإرسال، فالحدث بيعدّ (eventCount) وما بيطلعش طلب
+       www.facebook.com/tr. الحل: نبعته مرة واحدة بعد ما الملف يخلص تحميل. */
   }
 
   /* ---------- ملفات الشبكة: بعد أول تفاعل أو مؤقت احتياطي ---------- */
@@ -52,6 +54,7 @@
   let tagsLoaded = false;
   /* net: نتيجة تحميل ملفات الشبكة — بتتقرأ في وضع الستيجننج بس (selfcheck) */
   const net = { ga: 'not-requested', fb: 'not-requested' };
+  let fbPvSent = false;
   function loadTags() {
     if (tagsLoaded) return;
     tagsLoaded = true;
@@ -68,7 +71,15 @@
         const t = document.createElement('script');
         t.async = true;
         t.src = 'https://connect.facebook.net/en_US/fbevents.js';
-        t.onload = () => { net.fb = 'loaded'; selfcheck(); };
+        t.onload = () => {
+          net.fb = 'loaded';
+          /* PageView مرة واحدة بس، بعد ما fbevents.js جهز — وفلاج ضد التكرار */
+          if (!fbPvSent) {
+            fbPvSent = true;
+            try { window.fbq('track', 'PageView'); } catch (e) {}
+          }
+          selfcheck();
+        };
         t.onerror = () => { net.fb = 'blocked-or-failed'; selfcheck(); };
         document.head.appendChild(t);
       }
