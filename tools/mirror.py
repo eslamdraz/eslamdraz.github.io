@@ -286,8 +286,15 @@ def main():
         prev = {}
     fp = fingerprint()
     if fp and prev.get('source_fingerprint') == fp and os.path.exists(os.path.join(real_out, 'index.html')):
+        # المحتوى ما اتغيرش — بس المزامنة اشتغلت ونجحت، فلازم ملف الحالة يقول الحقيقة
+        now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+        prev['last_run_at'] = now_iso
+        try:
+            open(os.path.join(real_out, 'mirror-status.json'), 'w').write(json.dumps(prev, ensure_ascii=False, indent=1))
+        except Exception:
+            pass
         print(json.dumps({'ok': True, 'skipped': 'unchanged', 'source_fingerprint': fp,
-                          'mirrored_at': prev.get('mirrored_at')}, ensure_ascii=False))
+                          'mirrored_at': prev.get('mirrored_at'), 'last_run_at': now_iso}, ensure_ascii=False))
         return
     tmp = OUT + '.new'
     if os.path.isdir(tmp):
@@ -326,8 +333,10 @@ def main():
     # ملفات النسخة الاحتياطية
     open(os.path.join(OUT, '.nojekyll'), 'w').write('')
     open(os.path.join(OUT, 'robots.txt'), 'w').write('User-agent: *\nDisallow: /\n')
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     status = {
-        'mirrored_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+        'mirrored_at': now_iso,
+        'last_run_at': now_iso,
         'source': BASE, 'pages': stats['pages'], 'assets': stats['assets'],
         'price_items': n_items, 'mb': round(stats['bytes'] / 1048576, 2),
         'failed_refs': len(stats['failed']),
