@@ -1095,7 +1095,9 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const d = o.d || null;
       const lv = liveFor(p.slug, v.name, o.unit);
       /* مفيش سعر من الخدمة = مفيش بيع. الرقم المطبوع مش بديل للسعر الحي. */
-      const priced = priceReady();
+      /* (٢٣/١٢) قرار إسلام: الصنف اللي ملهوش سعر في الخدمة ما يتباعش برقم مطبوع.
+         priced = الخدمة جاهزة + الصنف موجود فيها. لو مش موجود: الحالة المحايدة والقفل. */
+      const priced = priceReady() && !!lv;
       /* لسه مفيش خريطة أسعار (أول رسم قبل ما /api/prices يرد): بنعرض السعر
          المحقون وقت البناء، والقفل بيتقرر من حالة السعر مش من وجود الخريطة. */
       const listP = lv ? lv.l : o.price;
@@ -1162,6 +1164,29 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         : (String(subRaw) === '1'
           ? ('الوحدة: ' + o.unit)
           : (/^\d+$/.test(subRaw) ? subRaw + ' ' + (o.piece || 'قطعة') : subRaw));
+      /* (٢٣/١٢) قرار إسلام: لما الوحدة أكبر من القطعة (كرتونة/باكت/شكارة) بنكتب
+         سعر القطعة الواحدة تحت سطر الوحدة — السعر ÷ عدد القطع، من غير أي رقم مخترع. */
+      (function perPiece() {
+        var box = subEl.parentNode;
+        if (!box) return;
+        var el = document.getElementById('pdp-perpiece');
+        var m = /(\d[\d,]*)/.exec(String(subRaw || ''));
+        var n = m ? Number(m[1].replace(/,/g, '')) : 0;
+        var p = Number(effP);
+        var show = n >= 2 && isFinite(p) && p > 0 && o.unit !== 'قطعة';
+        if (!show) { if (el) el.hidden = true; return; }
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'pdp-perpiece';
+          el.className = 'price-perpiece';
+          box.insertBefore(el, subEl.nextSibling);
+        }
+        var per = p / n;
+        el.hidden = false;
+        el.textContent = per >= 1
+          ? ('القطعة بـ ' + money(Math.round(per * 100) / 100) + ' جنيه')
+          : ('القطعة بـ ' + Math.round(per * 100) + ' قرش');
+      })();
       /* توضيح الوحدة على صفحة الصنف — نفس الأربعة اللي في _unitfactor.js.
          الشيت بيبيعهم بالعمود والموقع بالكرتونة (20 عمود = كرتونة). */
       const qcEl = document.querySelector('[data-quote-code]');

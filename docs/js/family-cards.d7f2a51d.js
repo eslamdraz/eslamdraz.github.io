@@ -20,6 +20,31 @@
     }
     return p;
   }
+  /* سطر السعر على الكارت: «من <الأرخص> جنيه — للوحدة». app.js بيحدّث السعر بعد ما
+     /api/prices يرد، فبنعيد الصياغة كل ما الرقم يتغير (بشرط إنها مش متصاغة خلاص،
+     عشان ما نعملش حلقة mutations). */
+  function paintPrice(card) {
+    var priceEl = card.querySelector('.card-price');
+    if (!priceEl) return;
+    var amt = priceEl.querySelector('.amount[data-price]');
+    var raw = amt ? String(amt.getAttribute('data-price') || '') : '';
+    var n = Number(raw.replace(/[^\d.]/g, ''));
+    if (!isFinite(n) || !n) return;
+    var unit = unitOf(card);
+    var amtTxt = money(n);
+    var curTxt = unit ? 'جنيه — لل' + unit : 'جنيه';
+    var curEl = priceEl.querySelector('.cur');
+    if (priceEl.querySelector('.from') && amt && amt.textContent === amtTxt && curEl && curEl.textContent === curTxt) return;
+    priceEl.innerHTML = '<span class="from">من</span><span class="amount" data-price="' + raw + '">' +
+      amtTxt + '</span><span class="cur">' + curTxt + '</span>';
+  }
+
+  function watchPrice(card) {
+    var priceEl = card.querySelector('.card-price');
+    if (!priceEl || typeof MutationObserver === 'undefined') return;
+    var mo = new MutationObserver(function () { paintPrice(card); });
+    mo.observe(priceEl, { childList: true, subtree: true, characterData: true });
+  }
   /* تسمية قصيرة للمقاس: شارة المقاس اللي على الكارت، وإلا اسم الصنف من غير اسم العائلة */
   function sizeLabel(card, famName) {
     var badge = card.querySelector('.card-size');
@@ -77,7 +102,7 @@
         bar.innerHTML =
           '<div class="card-family__head">' +
           '<span class="card-family__count">متوفر بـ ' + n + ' ' + ((n >= 3 && n <= 10) ? 'مقاسات' : 'مقاس') + '</span>' +
-          (n > 1 ? '<span class="card-family__from">من ' + money(min) + ' جنيه</span>' : '') +
+          (n > 1 ? '' : '') +
           '</div>' +
           '<label class="card-family__label" for="fam-' + id + '">اختار المقاس</label>' +
           '<select class="card-family__select" id="fam-' + id + '">' +
@@ -93,6 +118,11 @@
               c.hidden = false;
               c.classList.add('card--family');
               applyFamilyLook(c, g.fam);
+              paintPrice(c);
+              watchPrice(c);
+              /* الزرار بيختار المقاس الظاهر: بيفتح صفحة المقاس المختار */
+              var act = c.querySelector('.card-actions a, .card-actions button');
+              if (act) act.textContent = 'اختار المقاس';
               var body = c.querySelector('.card-body');
               var anchor = body ? body.querySelector('.card-actions') : null;
               if (body && bar.parentNode !== body) {
