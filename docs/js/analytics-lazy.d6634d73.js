@@ -11,7 +11,7 @@
     a.async = false;
     a.onload = function () {
       var b = document.createElement('script');
-      b.src = '/js/analytics.js?v=2c22e6fd';
+      b.src = '/js/analytics.js?v=d97939a1';
       b.async = false;
       document.head.appendChild(b);
     };

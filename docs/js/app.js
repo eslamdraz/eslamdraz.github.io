@@ -322,11 +322,35 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       return isFinite(t) ? (Date.now() - t) / 60000 : null;
     } catch (e) { return null; }
   }
-  function hidePriceUI() {
+  function blankPrices() {
     PRICE_VERIFIED = false;
     try { window.__drazPriceVerified = false; } catch (e) {}
     document.querySelectorAll('#pdp-price, #bar-price, .amount').forEach((el) => { el.textContent = ''; });
     document.querySelectorAll('.price-cur, .price-unit').forEach((el) => { el.textContent = ''; });
+  }
+  /* (٢٤/١٢) الاستبدال بقى قابل للتراجع: بنسجّل الزرار الأصلي والبديل، فلما
+     الأسعار الحية تتحقق بنرجّع **نفس العنصر** (مش زرار جديد) عشان مستمعي
+     الأحداث يفضلوا شغالين. قبل كده hidePriceUI كانت بتستبدل نهائيًا، والبصمة
+     المطبوعة على الصفحة بتقدم بعد ٤٥ دقيقة من النشرة — فكل صفحات الأصناف كانت
+     تفقد «أضف» لحد النشرة الجاية. */
+  const WA_SWAPS = [];
+  let WA_SEND_TEXT = null;
+  function restorePriceUI() {
+    while (WA_SWAPS.length) {
+      const s = WA_SWAPS.pop();
+      try {
+        if (s.a && s.a.parentNode && s.b) { s.a.replaceWith(s.b); s.b.disabled = false; s.b.removeAttribute('aria-disabled'); }
+      } catch (e) {}
+    }
+    const sb = document.getElementById('order-send');
+    if (sb && sb.getAttribute('data-price-unverified')) {
+      if (WA_SEND_TEXT != null) sb.textContent = WA_SEND_TEXT;
+      sb.removeAttribute('data-price-unverified');
+    }
+  }
+  try { window.__drazRestorePriceUI = restorePriceUI; } catch (e) {}
+  function hidePriceUI() {
+    blankPrices();
     const wa = 'https://wa.me/201044880824';
     const asWa = (b) => {
       const a = document.createElement('a');
@@ -334,6 +358,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       a.href = wa; a.target = '_blank'; a.rel = 'noopener noreferrer';
       a.textContent = 'اطلب السعر على واتساب';
       if (b.id) a.id = b.id + '-wa';
+      WA_SWAPS.push({ a: a, b: b });
       b.replaceWith(a);
       return a;
     };
@@ -343,7 +368,11 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     });
     document.querySelectorAll('[data-add]').forEach((b) => { asWa(b); });
     const sb = document.getElementById('order-send');
-    if (sb) { sb.textContent = 'اطلب السعر على واتساب'; sb.setAttribute('data-price-unverified', '1'); }
+    if (sb) {
+      if (WA_SEND_TEXT == null) WA_SEND_TEXT = (sb.textContent || '').trim();
+      sb.textContent = 'اطلب السعر على واتساب';
+      sb.setAttribute('data-price-unverified', '1');
+    }
   }
   function markPriceVerified(atIso) {
     const t = atIso ? Date.parse(atIso) : NaN;
@@ -351,6 +380,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     if (age != null && age <= PRICE_MAX_AGE_MIN) {
       PRICE_VERIFIED = true;
       try { window.__drazPriceVerified = true; window.__drazPriceAgeMin = Math.round(age); } catch (e) {}
+      restorePriceUI();
       return true;
     }
     hidePriceUI();
@@ -1402,14 +1432,37 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
 
   /* (٢٤/١٢) هدف «أضف»: المفرد بمعرّفه، وكارت العائلة بأرخص مقاس لحد ما العميل
      يدوس على شريحة — ساعتها الهدف بيتغيّر للمقاس المختار. */
+  /* (٢٤/١٢) اسم عربي مضمون للسلة: ٨ أزرار «أضف» على /products/ كانت بتبعت الـslug
+     كاسم (tk-paper-cups…) لأن الكارت بيتبني من مصدر مش فيه الاسم. بنقرا خريطة
+     slug → اسم من items-data اللي على الصفحة نفسها، وبنسقط عليها لو الاسم لاتيني. */
+  let NAME_BY_SLUG = null;
+  function nameBySlug(slug) {
+    if (NAME_BY_SLUG === null) {
+      NAME_BY_SLUG = {};
+      try {
+        const el = document.getElementById('items-data');
+        const rows = el ? JSON.parse(el.textContent || '[]') : [];
+        for (const r of rows) {
+          if (r && r.s && r.n && !NAME_BY_SLUG[r.s]) NAME_BY_SLUG[r.s] = r.n;
+        }
+      } catch (e) { NAME_BY_SLUG = {}; }
+    }
+    return NAME_BY_SLUG[slug] || '';
+  }
+  function cartName(it) {
+    const raw = String((it && (it.n || it.vn)) || '').trim();
+    if (raw && !/^[a-z0-9\-]+$/.test(raw)) return raw;
+    return nameBySlug(it && it.s) || raw || String((it && it.s) || '');
+  }
+
   function addTarget(it, flat, sizes) {
-    if (flat) return { s: it.s, v: it.vi, u: it.ui, n: it.n, vn: it.vn || '', un: it.un, p: it.p, img: it.i };
+    if (flat) return { s: it.s, v: it.vi, u: it.ui, n: cartName(it), vn: it.vn || '', un: it.un, p: it.p, img: it.i };
     if (sizes && sizes.length > 1) {
       let cheap = sizes[0];
       sizes.forEach(s => { if (Number(s.p) < Number(cheap.p)) cheap = s; });
-      return { s: it.s, v: cheap.vi, u: cheap.ui, n: it.n, vn: cheap.vn || '', un: cheap.un || it.b, p: cheap.p, img: it.i };
+      return { s: it.s, v: cheap.vi, u: cheap.ui, n: cartName(it), vn: cheap.vn || '', un: cheap.un || it.b, p: cheap.p, img: it.i };
     }
-    return { s: it.s, v: 0, u: 0, n: it.n, vn: it.vn || '', un: it.u, p: it.p, img: it.i };
+    return { s: it.s, v: 0, u: 0, n: cartName(it), vn: it.vn || '', un: it.u, p: it.p, img: it.i };
   }
 
   /* كارت المنتج — نفس الشكل في الرئيسية وصفحة المنتجات */
@@ -2579,7 +2632,17 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const mc = c.querySelector('.cur');
       const unit = mc ? String(mc.textContent || '').split('/').pop().trim() : '';
       let v = null;
-      if (unit && LIVE) {
+      /* (٢٤/١٢) كارت العائلة: أقل سعر **بين مقاسات الكارت نفسه** (الشرائح المرسومة عليه)،
+         مش أقل سعر في الـslug كله. الشاليموه: الـslug فيه ٧ أنواع، فأقل سعر بوحدة باكت
+         (١٥ جنيه لسوستة صغير) كان بيظهر على كارت ١٠٠/١٥٠ عود اللي أرخص مقاس فيه ٥٥. */
+      const chips = c.querySelectorAll('.size-chip');
+      if (chips.length) {
+        Array.prototype.forEach.call(chips, ch => {
+          const p = Number(ch.getAttribute('data-p'));
+          if (p > 0 && (v == null || p < v)) v = p;
+        });
+      }
+      if (v == null && unit && LIVE) {
         Object.keys(LIVE).forEach((k) => {
           const parts = k.split('|');
           if (parts[0] !== slug || parts[2] !== unit) return;
@@ -2604,10 +2667,11 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     if (window.__drazPdpPaint) { try { window.__drazPdpPaint(); } catch (e) {} }
   }
   try { window.__drazApplyLive = applyLivePrices; } catch (e) {}
-  /* (٢٤/١٢) الحكم من بصمة البناء نفسها قبل أي شبكة. */
+  /* (٢٤/١٢) الحكم من بصمة البناء قبل أي شبكة — **بس على الأسعار، مش على الزرار**.
+     الاستبدال بالواتساب بيتم بس لو الشبكة فشلت أو الأسعار الحية نفسها قديمة. */
   (function () {
     const age = stampAgeMin();
-    if (age == null || age > PRICE_MAX_AGE_MIN) hidePriceUI();
+    if (age == null || age > PRICE_MAX_AGE_MIN) blankPrices();
     else { PRICE_VERIFIED = true; try { window.__drazPriceVerified = true; window.__drazPriceAgeMin = Math.round(age); } catch (e) {} }
   })();
   fetch('/api/prices').then(r => r.ok ? r.json() : null).then(d => {
@@ -2650,7 +2714,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     PRICE.at = d.at || null;
     applyLivePrices();
     if (PRICE.state !== 'ready') priceUnavailable();
-  }).catch(() => { priceUnavailable(); });
+  }).catch(() => { priceUnavailable(); markPriceVerified(null); });
 })();
 
 /* --- mobile nav drawer --- */

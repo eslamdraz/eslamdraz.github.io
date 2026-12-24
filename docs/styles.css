@@ -1560,8 +1560,15 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
   .hero-actions .btn { padding: 10px 14px; font-size: 13.5px; }
   .hero-actions .btn-quote { display: none; }
   .trust-chips { margin-top: 8px; }
-  .hero-badge { padding: 6px 9px; border-radius: 10px; max-width: 46%; }
-  .hero-badge b { white-space: nowrap; }
+  /* (٢٤/١٢) إسلام: «كلام تحت كوباية مش فوقها». البادجين كانوا متراكبين على
+     الصورة (position:absolute) والصورة أقصر منهم فالنص كان فوق الكوباية.
+     على الموبايل بقوا تحت الصورة في التدفق العادي — مفيش تراكب خالص. */
+  .hero-media { display: flex; flex-direction: column; gap: 8px; }
+  .hero-media img { order: 1; }
+  .hero-badge { position: static; padding: 8px 10px; border-radius: 12px; max-width: none; order: 2; align-self: stretch; text-align: center; }
+  .hero-badge-1 { order: 2; }
+  .hero-badge-2 { order: 3; }
+  .hero-badge b { white-space: normal; }
   .hero-badge span { white-space: normal; line-height: 1.3; }
   .hero-badge b { font-size: 13.5px; }
   .hero-badge span { font-size: 9.5px; }
