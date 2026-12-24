@@ -250,6 +250,7 @@ bdi{unicode-bidi:isolate}
 .size-chip.is-on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .size-chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media (max-width:520px){.size-chip{font-size:12.5px;padding:0 10px}}
+
 .line-del{flex:none;width:44px;height:44px;border-radius:10px;background:var(--line-2);color:var(--muted);font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
 .line-del:hover{background:#fdecec;color:#b3261e}
 .oi-price .line-del{margin-top:6px}
@@ -380,7 +381,9 @@ bdi{unicode-bidi:isolate}
 .bar-pick{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:2px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
 .buybar .btn{flex:1}
 /* (٢٣/١٢) الشريط السفلي ظاهر وثابت على كل المقاسات (طلب إسلام: ٣٩٠ و١٤٤٠) */
-body:has(.buybar){padding-bottom:114px}
+/* (٢٤/١٢) البار السفلي ٨٤px + مساحة التنفس: كان بيغطي آخر سطرين والفوتر
+   نهائيًا. المساحة بقت أكبر من ارتفاع البار + ٤٠px. */
+body:has(.buybar){padding-bottom:150px}
 /* (٢٢/١٢) شريط السلة الأسود بيدخل على المحتوى: كل صفحة فيها الشريط لازم يكون
    ليها مسافة سفلية كافية عشان آخر عنوان/كارت يبان كامل فوقه. */
 body:has(.cartbar){padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -405,7 +408,7 @@ body:has(.cartbar):has(.buybar){padding-bottom:calc(196px + env(safe-area-inset-
 /* شريط السلة وشريط الشراء مش فوق بعض: السلة تحت، والشراء بيطلع فوقها */
 @media (max-width:900px){
   body.has-cartbar .buybar{inset-block-end:var(--cartbar-h,62px)}
-  body.has-cartbar:has(.buybar){padding-bottom:186px}
+  body.has-cartbar:has(.buybar){padding-bottom:220px}
 }
 
 /* ---------- why / how ---------- */
@@ -549,7 +552,11 @@ html[dir="rtl"] .drawer{transform:translateX(100%)}
 /* شريط تنقّل تحت الهيدر: زرار رجوع + المسار — ثابت على الموبايل */
 .subnav{background:rgba(250,248,244,.97);border-bottom:1px solid var(--line);z-index:90}
 .subnav__inner{display:flex;align-items:center;gap:10px;padding-block:6px;min-height:48px}
-.subnav .breadcrumb{padding:0;flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block}
+.subnav .breadcrumb{padding:0;flex:1 1 auto;min-width:0;display:flex;flex-wrap:nowrap;gap:6px;overflow:hidden}
+/* (٢٤/١٢) عيب مقاس ٣٩٠: عنوان الصفحة كان بيتقص في نص كلمة. دلوقتي الجزء الأخير
+   بياخد المساحة الباقية وينتهي بـ«…» — مفيش حرف مقطوع. */
+.subnav .breadcrumb [aria-current]{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subnav .breadcrumb a,.subnav .breadcrumb .sep{flex:0 0 auto;white-space:nowrap}
 .subnav .breadcrumb a,.subnav .breadcrumb span{display:inline}
 .subnav__back{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:40px;padding:8px 14px;
   border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--navy);
@@ -1449,3 +1456,14 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
 
 /* (٢٣/١٢) وقت تحميل السعر: نفس المكان والحجم، لون رمادي هادي. مفيش «غير متوفر» ولا صفر. */
 #pdp-price.price-pending, #bar-price.price-pending, .amount-pending { color: #9aa0a6; font-weight: 500; }
+
+/* (٢٤/١٢) بانر قسم الطباعة في /order/ على الموبايل: كان بياخد أول شاشة (٢٤٣px)
+   ويدفن «راجع طلبك». القاعدة هنا في آخر الملف عشان تكسب قواعد .print-head
+   اللي فوقها بالترتيب — نفس المحتوى، ارتفاع أقل. */
+@media (max-width:640px){
+  .print-head.print-head--promo{padding:12px 14px;margin-bottom:12px}
+  .print-head.print-head--promo .print-head__eyebrow{font-size:10.5px;margin:0 0 2px}
+  .print-head.print-head--promo .print-head__title{font-size:16px;line-height:1.3;margin:0 auto 6px;max-width:24ch}
+  .print-head.print-head--promo .print-head__sub{font-size:12px;line-height:1.5;margin:0 auto 8px;max-width:40ch}
+  .print-head.print-head--promo .print-head__cta{min-height:44px;font-size:13px;padding:0 12px}
+}
