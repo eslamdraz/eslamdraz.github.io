@@ -1612,15 +1612,15 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
    على سطر «دراز للتجارة · مستلزمات تعبئة وتغليف». البادج لازم يفضل جوه الصورة
    بمسافة ١٦px على الأقل من الحافة السفلية. */
 @media (max-width: 900px) {
-  /* (٢٤/١٢) إسلام: «كلام تحت كوباية مش فوقها». قبل كده البادجين كانوا
-     position:absolute جوه الصورة، والصورة أقصر منهم فالنص كان فوق الكوباية.
-     دلوقتي البادجين تحت الصورة في التدفق العادي: مفيش تراكب مع الصورة ولا
-     مع سطر «دراز للتجارة» اللي فوق. */
-  .hero-media { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
-  .hero-media img { order: 1; }
-  .hero-badge { position: static; order: 2; max-width: none; align-self: stretch; text-align: center; padding: 8px 10px; border-radius: 12px; }
-  .hero-badge-1 { order: 2; top: auto; left: auto; right: auto; bottom: auto; }
-  .hero-badge-2 { order: 3; top: auto; left: auto; right: auto; bottom: auto; max-width: none; }
+  /* (٢٤/١٢) إسلام: يرجع الشكل الأصلي — البادجين كروت عايمة مع صورة الكوباية —
+     بس النص ما يبقاش على الكوباية. الكوباية بتملا ١٧٪–٨٣٪ عرض و٤.٧٪–٩٥.٣٪
+     طول من الصورة، فمفيش هامش أبيض جوه الصورة يكفي كارت. الحل: الكارتين
+     بيتحركوا لتحت شوية ويقفوا على **حرف الصورة السفلي** (نصهم جوه ونصهم بره)
+     — نفس التركيب، والكوباية مش متغطية، وسطر «دراز للتجارة» بعيد تحت. */
+  .hero-media { position: relative; padding-bottom: 44px; }
+  .hero-badge { position: absolute; z-index: 3; top: auto; bottom: -14px; max-width: none; padding: 7px 10px; border-radius: 12px; }
+  .hero-badge-1 { left: 8px; right: auto; }
+  .hero-badge-2 { right: 8px; left: auto; }
   .hero-badge b { white-space: normal; }
   .hero { overflow: visible; }
 }
