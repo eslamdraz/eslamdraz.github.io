@@ -1643,3 +1643,12 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
 .related-links b { color: var(--ink, #132437); font-weight: 800; }
 .related-links a { color: var(--navy, #182040); font-weight: 700; text-decoration: none; }
 .related-links a:hover { text-decoration: underline; }
+
+/* (٢٤/١٢) تثبيت ترتيب أزرار الكارت + منع أي شكل يبان من ورا الأزرار */
+.card{position:relative;isolation:isolate}
+.card-actions{position:relative;z-index:2;background:var(--card)}
+.card-actions>.btn-primary{order:1}
+.card-actions>.btn-add{order:2}
+.card-actions>.btn-wa-card{order:3}
+.card-actions svg{width:14px;height:14px;flex:0 0 auto}
+.btn-wa-card{overflow:hidden}

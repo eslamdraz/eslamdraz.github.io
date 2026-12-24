@@ -1508,6 +1508,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   }
 
   /* كارت المنتج — نفس الشكل في الرئيسية وصفحة المنتجات */
+  function disp(it) { return ((it && (it.dn || it.n)) || '').replace(/\s*بالأغطية\s*/g, ' ').replace(/\s+/g, ' ').trim(); }
   function cardMarkup(it, eager) {
       const cartSvg = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11.2h10.1L20 7.4H6.4"/><circle cx="9.6" cy="19.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.2" cy="19.4" r="1.5" fill="currentColor" stroke="none"/></svg>';
 
@@ -1528,18 +1529,18 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const fitCls = (it.f || /real-/.test(it.i || '')) ? ' is-contain' : '';
       const dims = it.f ? `width="${it.iw}" height="${it.ih}"` : 'width="400" height="400"';
       return `<article class="card"${flat ? ` data-flat="1" data-vn="${esc(it.vn || it.n)}" data-un="${esc(it.un)}"` : ''}>
-        <a class="card-media${fitCls}${it.i ? '' : ' has-noimg'}" href="/p/${it.s}/${flat ? '?vi=' + it.vi + '&ui=' + it.ui : ''}" aria-label="${esc(it.n)}">
+        <a class="card-media${fitCls}${it.i ? '' : ' has-noimg'}" href="/p/${it.s}/${flat ? '?vi=' + it.vi + '&ui=' + it.ui : ''}" aria-label="${esc(disp(it))}">
           ${it.i ? withWebp(it.i, `<img src="${imgUrl(it.i, 400)}" srcset="${/^\//.test(it.i) ? imgUrl(it.i, 400) : imgUrl(it.i, 400) + ' 400w, ' + imgUrl(it.i, 800) + ' 800w'}" sizes="(max-width:760px) 45vw, 280px" alt="${esc(imgAlt(it))}" ${dims} ${load}>`) : ''}
           ${sizeChip}${tag}${dtag}
         </a>
         <div class="card-body">
           <span class="card-cat">${esc(it.c)}</span>
-          <h3 class="card-title"><a href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${esc(it.n).replace("(مصنع برج)", '<span class="maker-line">(مصنع برج)</span>')}</a></h3>
+          <h3 class="card-title"><a href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${esc(disp(it)).replace("(مصنع برج)", '<span class="maker-line">(مصنع برج)</span>')}</a></h3>
           ${outTag}
           ${flat ? `<div class="card-qty">الوحدة: ${esc(it.ul || it.un)}${it.uq ? ' (' + esc(it.uq) + ')' : ''}</div>` : ''}
-          <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${flat ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(flat ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : it.b)}</span></div>
+          <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${it.p != null ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(it.p != null ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : it.b)}</span></div>
           ${hasSizes ? `<div class="card-sizes" role="group" aria-label="المقاسات">${sizes.map(s => `<button type="button" class="size-chip" data-vi="${s.vi}" data-ui="${s.ui}" data-p="${s.p}" data-vn="${esc(s.vn || '')}" data-un="${esc(s.un || '')}" aria-pressed="false">${esc(s.l || s.un || '')}</button>`).join('')}</div>` : ''}
-          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">'شوف التفاصيل'</a><a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a>${((flat || it.v === 1 || hasSizes) && !it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(addTarget(it, flat, sizes)))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}</div>
+          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">شوف التفاصيل</a>${(!it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(addTarget(it, flat, sizes)))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}<a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a></div>
         </div></article>`;
     
   }
@@ -2683,6 +2684,25 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           const p = Number(ch.getAttribute('data-p'));
           if (p > 0 && (v == null || p < v)) v = p;
         });
+      }
+      /* (٢٤/١٢) كارت مقاس واحد من غير data-flat (الأكياس، الشاليموه، أكواب العصير):
+         سعره هو من مفتاحه الكامل (slug|الاسم|الوحدة) — مش أقل سعر في الـslug.
+         هويته من data-vn، وإلا من payload زرار «أضف» (فيه vn و un). */
+      if (v == null) {
+        let vn0 = c.getAttribute('data-vn') || '';
+        let un0 = unit;
+        const ab = c.querySelector('.btn-add[data-add]');
+        if (ab) {
+          try {
+            const pl = JSON.parse(ab.getAttribute('data-add') || '{}');
+            if (pl && pl.vn) { vn0 = pl.vn; un0 = pl.un || un0; }
+          } catch (e) {}
+        }
+        if (vn0) {
+          const hit0 = liveFor(slug, vn0, un0);
+          const own0 = hit0 && Number(hit0.l || hit0.p);
+          if (own0) v = own0;
+        }
       }
       if (v == null && unit && LIVE) {
         Object.keys(LIVE).forEach((k) => {

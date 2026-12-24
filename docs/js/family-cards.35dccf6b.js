@@ -53,7 +53,7 @@
     if (famName && vn.indexOf(famName) === 0) {
       vn = vn.slice(famName.length).replace(/^[\s\-—–]+/, '');
     }
-    return vn || (card.getAttribute('data-vn') || '');
+    return String(vn || (card.getAttribute('data-vn') || '')).replace(/\s*بالأغطية\s*/g, ' ').trim();
   }
   /* كارت العائلة: العنوان اسم العائلة بس، وشيب المقاس بيتشال — الاختيار تحت كفاية */
   function applyFamilyLook(card, fam) {
