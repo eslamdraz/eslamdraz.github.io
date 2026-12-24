@@ -1551,8 +1551,8 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
    (الصورة كاملة object-fit، مفيش قص) وتحتِه شريط ٤ أصناف بأسعارهم. */
 @media (max-width: 900px) {
   .hero-grid { padding: 8px 0 10px; gap: 10px; }
-  .hero-media { max-width: 300px; }
-  .hero-media img { max-height: 12svh; padding: 4%; border-radius: 16px; }
+  .hero-media { max-width: none; }
+  .hero-media img { max-height: none; padding: 4% 4% 19%; border-radius: 16px; }
   .hero h1 { font-size: clamp(25px, 6.6vw, 31px); line-height: 1.25; }
   .hero .intro { font-size: 13.5px; line-height: 1.7; margin-top: 10px; }
   .hero .intro + .intro { display: none; }
@@ -1617,8 +1617,8 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
      طول من الصورة، فمفيش هامش أبيض جوه الصورة يكفي كارت. الحل: الكارتين
      بيتحركوا لتحت شوية ويقفوا على **حرف الصورة السفلي** (نصهم جوه ونصهم بره)
      — نفس التركيب، والكوباية مش متغطية، وسطر «دراز للتجارة» بعيد تحت. */
-  .hero-media { position: relative; padding-bottom: 44px; }
-  .hero-badge { position: absolute; z-index: 3; top: auto; bottom: -14px; max-width: none; padding: 7px 10px; border-radius: 12px; }
+  .hero-media { position: relative; }
+  .hero-badge { position: absolute; z-index: 3; top: auto; bottom: 10px; transform: none; max-width: none; padding: 7px 10px; border-radius: 12px; }
   .hero-badge-1 { left: 8px; right: auto; }
   .hero-badge-2 { right: 8px; left: auto; }
   .hero-badge b { white-space: normal; }
