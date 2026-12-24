@@ -296,6 +296,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   const pKey = (slug, vn, un) => String(slug || '') + '|' + String(vn || '') + '|' + String(un || '');
   const liveFor = (slug, vn, un) => (LIVE ? LIVE[pKey(slug, vn, un)] : null);
   const priceOfSlug = (slug, fallback) => (LIVE_SLUG && LIVE_SLUG[slug] != null ? LIVE_SLUG[slug] : fallback);
+  try { window.__drazLiveFor = liveFor; window.__drazMoney = money; } catch (e) {}
 
   /* ---------------- حالة السعر (٢٤/١٢) ----------------
      السعر الظاهر بييجي من آخر لقطة محفوظة وقت البناء، وحد الأمان ٤٥ دقيقة
@@ -1388,12 +1389,28 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     track('view_item', { item_id: p.slug, item_name: p.name, value: opt().price, currency: 'EGP' });
   }
 
+  /* (٢٤/١٢) هدف «أضف»: المفرد بمعرّفه، وكارت العائلة بأرخص مقاس لحد ما العميل
+     يدوس على شريحة — ساعتها الهدف بيتغيّر للمقاس المختار. */
+  function addTarget(it, flat, sizes) {
+    if (flat) return { s: it.s, v: it.vi, u: it.ui, n: it.n, vn: it.vn || '', un: it.un, p: it.p, img: it.i };
+    if (sizes && sizes.length > 1) {
+      let cheap = sizes[0];
+      sizes.forEach(s => { if (Number(s.p) < Number(cheap.p)) cheap = s; });
+      return { s: it.s, v: cheap.vi, u: cheap.ui, n: it.n, vn: cheap.vn || '', un: cheap.un || it.b, p: cheap.p, img: it.i };
+    }
+    return { s: it.s, v: 0, u: 0, n: it.n, vn: it.vn || '', un: it.u, p: it.p, img: it.i };
+  }
+
   /* كارت المنتج — نفس الشكل في الرئيسية وصفحة المنتجات */
   function cardMarkup(it, eager) {
       const cartSvg = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11.2h10.1L20 7.4H6.4"/><circle cx="9.6" cy="19.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.2" cy="19.4" r="1.5" fill="currentColor" stroke="none"/></svg>';
 
       const load = eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"';
       const flat = it.vi !== undefined;
+      const sizes = (!flat && it.v > 1)
+        ? (window.__drazSizesOf ? window.__drazSizesOf(it) : (Array.isArray(it.sizes) ? it.sizes : null))
+        : null;
+      const hasSizes = !!(sizes && sizes.length > 1);
       const tag = (!flat && it.v > 1) ? `<span class="card-tag">${it.v} مقاسات</span>` : '';
       /* صورة مشتركة بين أكتر من صنف: شيب صغير بقيمة الصنف المميزة فوق الصورة */
       const sizeChip = (it.sh && it.chip) ? `<span class="card-size">${esc(it.chip)}</span>` : '';
@@ -1415,23 +1432,138 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           ${outTag}
           ${flat ? `<div class="card-qty">الوحدة: ${esc(it.ul || it.un)}${it.uq ? ' (' + esc(it.uq) + ')' : ''}</div>` : ''}
           <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${flat ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(flat ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : it.b)}</span></div>
-          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${(!flat && it.v > 1) ? 'اختار المقاس' : 'شوف التفاصيل'}</a><a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a>${((flat || it.v === 1) && !it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(flat ? {s: it.s, v: it.vi, u: it.ui, n: it.n, vn: it.vn || '', un: it.un, p: it.p, img: it.i} : {s: it.s, v: 0, u: 0, n: it.n, vn: it.vn || '', un: it.u, p: it.p, img: it.i}))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}</div>
+          ${hasSizes ? `<div class="card-sizes" role="group" aria-label="المقاسات">${sizes.map(s => `<button type="button" class="size-chip" data-vi="${s.vi}" data-ui="${s.ui}" data-p="${s.p}" data-vn="${esc(s.vn || '')}" data-un="${esc(s.un || '')}" aria-pressed="false">${esc(s.l || s.un || '')}</button>`).join('')}</div>` : ''}
+          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${(!flat && it.v > 1) ? 'اختار المقاس' : 'شوف التفاصيل'}</a><a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a>${((flat || it.v === 1 || hasSizes) && !it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(addTarget(it, flat, sizes)))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}</div>
         </div></article>`;
     
   }
 
   try { window.__drazCard = cardMarkup; } catch (e) {}
 
+  /* (٢٤/١٢) بيانات المقاسات: البناء بيكتب بلوك sizes-data في كل صفحة فيها كروت
+     (المقاس وأسماؤه وأسعاره من نفس مصدر الأسعار). ده مصدر الشرائح على أي صفحة. */
+  let SIZE_DATA = null;
+  function sizeData() {
+    if (SIZE_DATA) return SIZE_DATA;
+    SIZE_DATA = {};
+    const el = document.getElementById('sizes-data');
+    if (el) {
+      try { SIZE_DATA = JSON.parse(el.textContent) || {}; } catch (e) { SIZE_DATA = {}; }
+    }
+    if (!Object.keys(SIZE_DATA).length) {
+      ['items-data', 'home-more-data'].forEach(function (id) {
+        const b = document.getElementById(id);
+        if (!b) return;
+        let rows = [];
+        try { rows = JSON.parse(b.textContent) || []; } catch (e) { return; }
+        const by = {};
+        rows.forEach(function (r) { if (r && r.s && r.vi !== undefined) (by[r.s] = by[r.s] || []).push(r); });
+        Object.keys(by).forEach(function (k) {
+          const arr = by[k];
+          if (arr.length < 2) return;
+          SIZE_DATA[k] = arr.slice().sort(function (a, b2) { return (a.vi - b2.vi) || (a.ui - b2.ui); })
+            .map(function (r) {
+              return { vi: r.vi, ui: r.ui, vn: r.vn || '', un: r.un || '', p: r.p, l: r.chip || r.vn || r.un || '' };
+            });
+        });
+      });
+    }
+    return SIZE_DATA;
+  }
+  function sizesForSlug(slug) {
+    const d = sizeData()[slug];
+    return (d && d.length > 1) ? d : null;
+  }
+  try { window.__drazSizesForSlug = sizesForSlug; } catch (e) {}
+
+  /* ملاحظة معمارية (٢٤/١٢، طلب إسلام): الكارت **ملك السيرفر**. الشرائح وزرار
+     «أضف» بيتولّدوا في البناء (deploy/bake_prices.py) وبيوصلوا في الـHTML.
+     الكلاينت بيحدّث **قيم** بس (سعر، وحدة، هدف الزرار) — ممنوع يضيف عناصر أو
+     يعيد بناء كارت. أي إعادة بناء هنا بتمسح شغل السيرفر، وده اللي كان بيلغي v3.1. */
+
+  /* (٢٤/١٢) شريحة المقاس على كارت العائلة: بتغيّر السعر والوحدة، و«أضف» بيضيف
+     المقاس المختار. السعر من نفس خريطة الأسعار الحية لو موجود، وإلا من اللقطة. */
+  document.addEventListener('click', function (e) {
+    const chip = e.target && e.target.closest ? e.target.closest('.size-chip') : null;
+    if (!chip) return;
+    const card = chip.closest('article.card');
+    if (!card) return;
+    e.preventDefault();
+    Array.prototype.forEach.call(card.querySelectorAll('.size-chip'), function (c) {
+      const on = c === chip;
+      c.classList.toggle('is-on', on);
+      c.setAttribute('aria-pressed', String(on));
+    });
+    const p = Number(chip.getAttribute('data-p')) || 0;
+    const un = chip.getAttribute('data-un') || '';
+    const vn = chip.getAttribute('data-vn') || '';
+    const link = card.querySelector('a[href^="/p/"]');
+    const slug = link ? link.getAttribute('href').split('/')[2] : '';
+    let live = null;
+    try { live = window.__drazLiveFor ? window.__drazLiveFor(slug, vn, un) : null; } catch (err) { live = null; }
+    const eff = (live && Number(live.l || live.p)) ? Number(live.l || live.p) : p;
+    const amt = card.querySelector('.amount');
+    if (amt) {
+      const ok = (window.__drazPriceVerified !== false);
+      amt.textContent = ok ? (window.__drazMoney ? window.__drazMoney(eff) : String(eff)) : '';
+      amt.setAttribute('data-price', eff);
+    }
+    const from = card.querySelector('.card-price .from');
+    if (from) from.remove();
+    const cur = card.querySelector('.card-price .cur');
+    if (cur) cur.textContent = 'جنيه / ' + un;
+    const add = card.querySelector('[data-add]');
+    if (add) {
+      let t = {};
+      try { t = JSON.parse(String(add.getAttribute('data-add') || '{}').replace(/&quot;/g, '"').replace(/&#39;/g, "'")); } catch (err) { t = {}; }
+      t.s = t.s || slug;
+      t.v = Number(chip.getAttribute('data-vi')) || 0;
+      t.u = Number(chip.getAttribute('data-ui')) || 0;
+      t.vn = vn; t.un = un; t.p = eff;
+      add.setAttribute('data-add', JSON.stringify(t));
+    }
+  });
+
   /* ---------------- shop page ---------------- */
   const shopEl = $('#shop-data');
   if (shopEl) {
     const flatEl = $('#items-data');
-    const items = JSON.parse((flatEl || shopEl).textContent);
+    /* (٢٤/١٢) الكارت المجمّع (v3.1) هو اللي بيتعرض. قبل كده كان items-data
+       (صف لكل مقاس) بياخد الأولوية، فالـJS كان بيستبدل كارت العائلة بكارت لكل
+       مقاس بعد التحميل — v3.1 كان بيتلغي عند العميل. دلوقتي: العائلات من
+       shop-data، وitems-data بيانات شرائح المقاسات بس. */
+    const shopRows = (function () { try { return JSON.parse(shopEl.textContent); } catch (e) { return null; } })();
+    const flatRows = (function () { try { return flatEl ? JSON.parse(flatEl.textContent) : null; } catch (e) { return null; } })();
+    const items = shopRows || flatRows || [];
     const grid = $('#grid'), countEl = $('#count'), moreBtn = $('#more'),
       emptyEl = $('#empty'), resetBtn = $('#reset'), qInput = $('#q'), sortSel = $('#sort'),
       loadEndEl = $('#load-end');
     const PAGE = 36;
     let cat = 'all', q = '', sort = 'default', shown = PAGE;
+    /* المقاسات: صف لكل مقاس من items-data (أو sizes اللي البناء بيحطها في shop-data) */
+    const sizesBySlug = {};
+    (flatRows || []).forEach(r => {
+      if (r && r.s && r.vi !== undefined) (sizesBySlug[r.s] = sizesBySlug[r.s] || []).push(r);
+    });
+    const sizesOf = (it) => {
+      if (Array.isArray(it.sizes) && it.sizes.length > 1) return it.sizes;
+      if (window.__drazSizesForSlug) { const g = window.__drazSizesForSlug(it.s); if (g) return g; }
+      const arr = sizesBySlug[it.s];
+      if (!arr || arr.length < 2) return null;
+      return arr.slice().sort((a, b) => (a.vi - b.vi) || (a.ui - b.ui))
+        .map(r => ({ vi: r.vi, ui: r.ui, vn: r.vn || '', un: r.un || '', p: r.p, l: (r.chip || r.vn || r.un || '') }));
+    };
+    try { window.__drazSizesOf = sizesOf; } catch (e) {}
+    /* اللي ظاهر فعلًا في HTML هو المرجع: بنشيل من العائلات أي صنف البناء مخفيه،
+       عشان الرسم بعد أي فلتر يطلع نفس اللي الزائر شافه بالظبط. */
+    try {
+      const shownSlugs = new Set($$('#grid article.card a[href^="/p/"]')
+        .map(a => (a.getAttribute('href') || '').split('/')[2]).filter(Boolean));
+      if (shownSlugs.size) {
+        const keep = items.filter(it => shownSlugs.has(it.s));
+        if (keep.length) { items.length = 0; keep.forEach(it => items.push(it)); }
+      }
+    } catch (e) {}
     const norm = s => String(s).normalize('NFKD')
       .replace(/[\u064B-\u065F\u0670]/g, '')
       .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
@@ -1462,9 +1594,36 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     }
     const cartSvg = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11.2h10.1L20 7.4H6.4"/><circle cx="9.6" cy="19.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.2" cy="19.4" r="1.5" fill="currentColor" stroke="none"/></svg>';
     function cardHtml(it, eager) { return cardMarkup(it, eager); }
+    /* ⚠️ الكارت ملك السيرفر — ممنوع إعادة بناء كروت المنتجات في المتصفح.
+       (٢٤/١٢، طلب إسلام: الحل الجذري مش موضعي). الصفحة بتتبني مرتين — سيرفر
+       وكلاينت — وأي اختلاف بينهم الكلاينت كان بيكسب ويتمسح شغل السيرفر، وده
+       اللي كان بيلغي v3.1 ويفلطح الكارت بعد التحميل.
+       القاعدة هنا: الفلترة بتخفي/تظهر الكروت الموجودة، والترتيب بنقل نفس
+       العناصر (appendChild). مفيش innerHTML لكروت، ومفيش كارت جديد بيتولد
+       إلا لصنف مش موجود في الصفحة خالص (بعد تحديث الكتالوج). */
+    function cardSlugOf(card) {
+      const a = card.querySelector('a[href^="/p/"]');
+      return a ? (a.getAttribute('href') || '').split('/')[2] : '';
+    }
     function render() {
       const out = list();
-      grid.innerHTML = out.slice(0, shown).map((it, i) => cardHtml(it, i < 6)).join('');
+      const order = new Map(out.map((it, i) => [it.s, i]));
+      const cards = $$('#grid article.card');
+      const bySlug = new Map();
+      cards.forEach(c => {
+        const sl = cardSlugOf(c);
+        const idx = order.has(sl) ? order.get(sl) : -1;
+        c.hidden = !(idx >= 0 && idx < shown);
+        if (!bySlug.has(sl)) bySlug.set(sl, []);
+        bySlug.get(sl).push(c);
+      });
+      /* الترتيب: نقل نفس عناصر الكروت — مش بناء كروت جديدة */
+      if (grid) {
+        out.slice(0, shown).forEach(it => {
+          const arr = bySlug.get(it.s);
+          if (arr && arr.length) grid.appendChild(arr.shift());
+        });
+      }
       emptyEl.hidden = out.length > 0;
       countEl.textContent = out.length ? `${out.length} ${itemsWord(out.length)}` : '';
       moreBtn.hidden = out.length <= shown;
@@ -1549,9 +1708,20 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       fetch('/api/catalog', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(j => {
         const list = ((j && j.items) || []).filter(it => it && it.s);
         if (!list.length) return;
-        items.length = 0;
-        list.forEach(it => items.push(it));
-        render();
+        /* (٢٤/١٢) الكتالوج صف لكل مقاس — قبل كده كنا بنستبدل بيه العائلات،
+           فالكارت المجمّع كان بيتفلطح لحظة التحميل. دلوقتي العائلات بتفضل زي
+           ما هي، والكتالوج بيحدّث الحالة ويضيف أي صنف جديد مش في الصفحة. */
+        const have = new Set(items.map(it => it.s));
+        /* (٢٤/١٢) ممنوع نضيف كروت من الكتالوج هنا: أي كارت جديد = الكلاينت بيبني
+           كارت، وده اللي بيلغي v3.1. الصنف الجديد بيظهر مع أول نشرة بتبني الصفحة. */
+        const stBySlug = {};
+        list.forEach(it => { (stBySlug[it.s] = stBySlug[it.s] || []).push(it.st || ''); });
+        items.forEach(f => {
+          const sts = stBySlug[f.s];
+          if (!sts || !sts.length) return;
+          if (sts.every(x => x === 'out')) f.st = 'out'; else delete f.st;
+        });
+        if (window.__drazGridRender) { try { window.__drazGridRender(); } catch (e) {} }
       }).catch(() => {});
     })();
   }
@@ -1617,12 +1787,28 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     let featItems = feat.map(sl => bySlug.get(sl)).filter(Boolean);
     if (!featItems.length) featItems = all.slice(0, Math.min(8, all.length));
     let baseCount = 0;
+    /* ⚠️ الكارت ملك السيرفر — ممنوع إعادة بناء كروت المنتجات في المتصفح.
+       (٢٤/١٢، طلب إسلام). الرئيسية كانت بتعيد بناء صف الأصناف من بيانات
+       home-more-data (صف لكل مقاس)، فالكارت المجمّع وشارة «مقاسات» كانوا
+       بيتمسحوا بعد التحميل. دلوقتي: لو الصف جاي بكروته من البناء، بنسيبه زي
+       ما هو؛ البناء بس هو اللي بيبني كارت جديد. */
     if (featured) {
-      baseCount = featItems.length;
-      featured.innerHTML = featItems.map(it => cardMarkup(it, true)).join('');
-      try { syncCardSteps(); } catch (e) {}
+      const already = featured.querySelectorAll('article.card').length;
+      if (!already) {
+        featured.innerHTML = featItems.map(it => cardMarkup(it, true)).join('');
+        try { syncCardSteps(); } catch (e) {}
+        baseCount = featItems.length;
+      } else {
+        baseCount = already;
+      }
     }
     const usedSlugs = new Set(featItems.map(it => it.s));
+    if (featured) {
+      $$('article.card', featured).forEach(c => {
+        const a = c.querySelector('a[href^="/p/"]');
+        if (a) usedSlugs.add((a.getAttribute('href') || '').split('/')[2]);
+      });
+    }
     const pool = all.filter(it => !usedSlugs.has(it.s));
     if (!pool.length) { statusEl.innerHTML = 'دي كل الأصناف (<b>' + all.length + '</b> ' + itemsWord(all.length) + ')'; return; }
     const total = baseCount + pool.length;
@@ -2303,6 +2489,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   }
 
   function applyLivePrices() {
+    if (window.__drazPriceVerified === false) return;
     let changed = false;
     cart.forEach(i => {
       const lv = liveFor(i.s, i.vn || i.n, i.un);
@@ -2314,7 +2501,8 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     if (changed) { save(); renderCart(); }
     /* الشبكة بتترسم من البيانات، فبنخلي الرسم يحصل الأول وبعدين نلوّن الأسعار —
        غير كده الرسم بيمسح الشارة والسعر المخفّض. */
-    if (window.__drazGridRender) { try { window.__drazGridRender(); } catch (e) {} }
+    /* (٢٤/١٢) مفيش إعادة رسم للشبكة هنا: الأسعار بتتكتب على العناصر الموجودة
+       تحت. إعادة الرسم كانت بتمسح شغل السيرفر (الشرائح وزرار «أضف»). */
     /* (٢٠/١٢) الخصم على الكارت: شارة على الصورة + «كان … جنيه» مشطوب تحت السعر.
        نفس أرقام /api/prices، فالكارت والصفحة والسلة بيقولوا نفس الكلام. */
     const paintDisc = (card, eff, list, pc) => {
@@ -2354,6 +2542,12 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const slug = a.getAttribute('href').split('/')[2];
       const amt = c.querySelector('.amount');
       if (!amt) return;
+      /* شرائح المقاسات: كل شريحة بتاخد سعرها من نفس الخريطة الحية */
+      Array.prototype.forEach.call(c.querySelectorAll('.size-chip'), ch => {
+        const hit3 = liveFor(slug, ch.getAttribute('data-vn') || '', ch.getAttribute('data-un') || '');
+        const own3 = hit3 && Number(hit3.l || hit3.p);
+        if (own3) ch.setAttribute('data-p', own3);
+      });
       /* الكارت المفرد (صنف/مقاس واحد) بياخد سعره هو من الخريطة، مش أقل سعر في العائلة */
       if (c.hasAttribute('data-flat')) {
         const hit = liveFor(slug, c.getAttribute('data-vn') || '', c.getAttribute('data-un') || '');
@@ -2377,6 +2571,13 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       }
       if (v == null) v = LIVE_SLUG && LIVE_SLUG[slug];
       if (v == null) return;
+      /* شريحة مختارة: الكارت بيعرض سعر المقاس المختار مش أقل سعر في العائلة */
+      const selChip = c.querySelector('.size-chip.is-on');
+      if (selChip) {
+        const hit2 = liveFor(slug, selChip.getAttribute('data-vn') || '', selChip.getAttribute('data-un') || '');
+        const own2 = hit2 && Number(hit2.l || hit2.p);
+        if (own2) v = own2;
+      }
       amt.textContent = money(v); amt.setAttribute('data-price', v);
       const sd = slugDisc[slug];
       if (sd && sd.p <= v) paintDisc(c, sd.p, sd.l, sd.pc);

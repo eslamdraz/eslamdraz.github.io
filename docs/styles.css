@@ -243,6 +243,13 @@ bdi{unicode-bidi:isolate}
 .card-actions .btn-add{flex:0 0 auto;gap:6px;padding:0 12px;background:var(--card);border:1.5px solid var(--navy);color:var(--navy);font-weight:800}
 .card-actions .btn-add:hover{background:var(--navy);color:#fff}
 .card-actions .btn-add svg{width:17px;height:17px}
+/* (٢٤/١٢) شرائح المقاسات على كارت العائلة — سطر واحد بيتزحلق، من غير قص نص */
+.card-sizes{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0;margin-top:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.card-sizes::-webkit-scrollbar{display:none}
+.size-chip{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid #D9D0BC;background:var(--card);color:var(--navy);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+.size-chip.is-on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.size-chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (max-width:520px){.size-chip{font-size:12.5px;padding:0 10px}}
 .line-del{flex:none;width:44px;height:44px;border-radius:10px;background:var(--line-2);color:var(--muted);font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
 .line-del:hover{background:#fdecec;color:#b3261e}
 .oi-price .line-del{margin-top:6px}
