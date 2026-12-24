@@ -1652,3 +1652,16 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
 .card-actions>.btn-wa-card{order:3}
 .card-actions svg{width:14px;height:14px;flex:0 0 auto}
 .btn-wa-card{overflow:hidden}
+
+/* (٢٤/١٢) بلوك الوصف/النقط على صفحة الصنف: نص عادي شمال، مش وسط */
+section.seo-copy .container{text-align:start}
+.item-bullets{margin:12px 0 0;padding-inline-start:20px;color:var(--ink);font-size:15px;line-height:1.9;text-align:start}
+.item-bullets li{margin:6px 0}
+.family-links .container{text-align:start;font-size:15px;line-height:1.9}
+.family-links ul{margin:8px 0 0;padding-inline-start:20px}
+
+/* (٢٤/١٢) الكونتينر بيتوسّط بعناصر flex — بنرجّع بلوك الوصف لعرض كامل وشمال */
+section.seo-copy .container{align-items:stretch;display:block}
+section.seo-copy .container,.item-bullets,.item-bullets li{width:100%;max-width:100%;text-align:start}
+.item-bullets{list-style:disc;padding-inline-start:22px}
+.item-bullets li{display:list-item}
