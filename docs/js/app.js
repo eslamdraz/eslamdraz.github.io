@@ -631,6 +631,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     if (!added) say('وصلت للحد الأقصى ' + MAX_Q + ' للصنف الواحد');
     /* على الموبايل التأكيد بيظهر جوه شريط السلة نفسه، عشان مفيش توست يغطي كارت */
     else if (barAlwaysOn()) flashBar('اتضاف للسلة ✓'); else toast('اتضاف للسلة ✓');
+    if (typeof setCartBarClosed === 'function') setCartBarClosed(false);
     popBar();
   }
   /* جسر لصفحة الطباعة: نفس دالة الإضافة بتاعة السلة */
@@ -802,10 +803,31 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     return /^\/p\//.test(p) || /^\/order\/?$/.test(p) || /^\/checkout\/?$/.test(p);
   };
   const barAlwaysOn = () => false;
+  /* (٢٥/١٢) الزائر يقدر يقفل شريط السلة، والشريط يرجع لو أضاف حاجة جديدة. */
+  let cartBarClosed = false;
+  function setCartBarClosed(v) {
+    const bar = $('#cartbar'); if (!bar) return;
+    cartBarClosed = !!v;
+    bar.classList.toggle('is-closed', cartBarClosed);
+    if (cartBarClosed) {
+      bar.classList.remove('is-on');
+      document.body.classList.remove('has-cartbar');
+      document.documentElement.style.setProperty('--cartbar-h', '0px');
+    } else {
+      renderCartBar();
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('.cartbar-close');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    setCartBarClosed(true);
+  });
   function renderCartBar() {
     const bar = $('#cartbar'); if (!bar) return;
     const n = count();
     const bt = $('#cartbar-total'); if (bt) bt.textContent = money2(total());
+    if (cartBarClosed) { bar.classList.add('is-closed'); bar.classList.remove('is-on'); return; }
     if (n > 0 && !ownBarPage()) {
       document.body.classList.add('has-cartbar');
       if (bar.hidden) {

@@ -1665,3 +1665,10 @@ section.seo-copy .container{align-items:stretch;display:block}
 section.seo-copy .container,.item-bullets,.item-bullets li{width:100%;max-width:100%;text-align:start}
 .item-bullets{list-style:disc;padding-inline-start:22px}
 .item-bullets li{display:list-item}
+
+/* (٢٥/١٢) زر إغلاق شريط السلة — بعيد عن «راجع السلة» في الطرف التاني */
+.cartbar.is-closed{display:none}
+.cartbar-close{position:absolute;inset-inline-start:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;min-width:36px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:15px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.cartbar-close:hover{background:rgba(255,255,255,.28)}
+.cartbar-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.cartbar-inner{padding-inline-start:48px}
