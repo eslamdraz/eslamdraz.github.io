@@ -1467,3 +1467,6 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
   .print-head.print-head--promo .print-head__sub{font-size:12px;line-height:1.5;margin:0 auto 8px;max-width:40ch}
   .print-head.print-head--promo .print-head__cta{min-height:44px;font-size:13px;padding:0 12px}
 }
+
+/* (٢٤/١٢) طلب إسلام: «(مصنع برج)» في سطر تاني تحت اسم الصنف */
+.maker-line { display: block; font-size: .82em; font-weight: 500; opacity: .75; margin-top: 2px; }
