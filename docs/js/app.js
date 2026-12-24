@@ -1148,7 +1148,11 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const effP = lv ? lv.p : (d ? d.p : o.price);
       const off = priced && !!lv && effP < listP;
       if (!priced) {
-        /* (٢٤/١٢) مفيش رقم جديد من الخدمة: نسيب اللي في الصفحة زي ما هو. */
+        /* (٢٤/١٢) مفيش رقم جديد من الخدمة: بنرسم سعر المقاس المختار من نفس
+           أرقام الصفحة (اللي الكارت والشرائح بيعرضوها). قبل كده كان بيسيب رقم
+           اللقطة (سعر المقاس الافتراضي) بينما الاسم بيتغيّر — اسم مقاس وسعر
+           مقاس تاني على نفس الشاشة. لو السعر مش متحقق، مفيش رقم خالص. */
+        if (priceEl && listP > 0 && window.__drazPriceVerified !== false) priceEl.innerHTML = money(listP);
       } else {
         priceEl.innerHTML = off
           ? `<s class="price-was">${money(listP)}</s> <span class="price-off">${money(effP)}</span>`
@@ -1272,9 +1276,16 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           ? `الإجمالي بعد الخصم: <b>${money2(effP * qty)} جنيه</b> <span class="sum-line-off">· الأساسي ${money2(listP * qty)} جنيه · وفّرت ${money2((listP - effP) * qty)} جنيه</span>`
           : `الإجمالي: <b>${money2(listP * qty)} جنيه</b>`);
       /* (٢٤/١٢) مفيش سعر من الخدمة: الشريط بيفضل على الرقم المولّد من اللقطة. */
-      if (priced) barPrice.innerHTML = ('<span class="pair">' + (off
+      if (priced) {
+        barPrice.innerHTML = ('<span class="pair">' + (off
           ? `<s class="price-was">${money(listP)}</s><span class="price-off">${money(effP)}</span>`
           : money(listP)) + '</span> <span style="font-size:13px;font-weight:700">جنيه</span>');
+      } else if (priceEl && priceEl.innerHTML.trim()) {
+        /* (٢٤/١٢) تناقض سعر: الشريط الثابت كان بيفضل على رقم اللقطة بينما سعر
+           الصفحة بيتغيّر مع المقاس المختار — نفس الصنف برقمين على نفس الشاشة.
+           الشريط بقى ينسخ سعر الصفحة نفسه بالحرف، فمستحيل يختلفوا. */
+        barPrice.innerHTML = priceEl.innerHTML;
+      }
       barUnit.textContent = o.unit;
       /* رسالة واتساب من غير سعر لما السعر لسه مش مؤكد — بنسأل عن السعر الحالي. */
       waBtn.href = priced
@@ -1428,12 +1439,12 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         </a>
         <div class="card-body">
           <span class="card-cat">${esc(it.c)}</span>
-          <h3 class="card-title"><a href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${esc(it.n)}</a></h3>
+          <h3 class="card-title"><a href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${esc(it.n).replace("(مصنع برج)", '<span class="maker-line">(مصنع برج)</span>')}</a></h3>
           ${outTag}
           ${flat ? `<div class="card-qty">الوحدة: ${esc(it.ul || it.un)}${it.uq ? ' (' + esc(it.uq) + ')' : ''}</div>` : ''}
           <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${flat ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(flat ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : it.b)}</span></div>
           ${hasSizes ? `<div class="card-sizes" role="group" aria-label="المقاسات">${sizes.map(s => `<button type="button" class="size-chip" data-vi="${s.vi}" data-ui="${s.ui}" data-p="${s.p}" data-vn="${esc(s.vn || '')}" data-un="${esc(s.un || '')}" aria-pressed="false">${esc(s.l || s.un || '')}</button>`).join('')}</div>` : ''}
-          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${(!flat && it.v > 1) ? 'اختار المقاس' : 'شوف التفاصيل'}</a><a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a>${((flat || it.v === 1 || hasSizes) && !it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(addTarget(it, flat, sizes)))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}</div>
+          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">'شوف التفاصيل'</a><a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a>${((flat || it.v === 1 || hasSizes) && !it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(addTarget(it, flat, sizes)))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}</div>
         </div></article>`;
     
   }
@@ -1613,7 +1624,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       cards.forEach(c => {
         const sl = cardSlugOf(c);
         const idx = order.has(sl) ? order.get(sl) : -1;
-        c.hidden = !(idx >= 0 && idx < shown);
+        /* (٢٤/١٢) من غير فلتر ولا بحث: كل الكروت ظاهرة. قبل كده كارت صنف
+           مش موجود في صفوف البيانات كان بيتخفي، فالعدّاد يقول ٤٩ والشيب ٥٢. */
+        const unfiltered = cat === 'all' && !cleanQ(q);
+        c.hidden = unfiltered ? false : !(idx >= 0 && idx < shown);
         if (!bySlug.has(sl)) bySlug.set(sl, []);
         bySlug.get(sl).push(c);
       });
@@ -1624,13 +1638,17 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           if (arr && arr.length) grid.appendChild(arr.shift());
         });
       }
-      emptyEl.hidden = out.length > 0;
-      countEl.textContent = out.length ? `${out.length} ${itemsWord(out.length)}` : '';
-      moreBtn.hidden = out.length <= shown;
+      /* (٢٤/١٢) العدّاد بعدد الكروت الظاهرة مش بعدد صفوف البيانات: بقى للصنف
+         الواحد أكتر من كارت (أنواع مختلفة بنفس الـslug)، فكان العدّاد يقول ٣٩
+         والشيب يقول ٥٢ على نفس الشاشة. رقم واحد. */
+      const shownCards = cards.filter(c => !c.hidden).length;
+      emptyEl.hidden = shownCards > 0;
+      countEl.textContent = shownCards ? `${shownCards} ${itemsWord(shownCards)}` : '';
+      moreBtn.hidden = shownCards <= shown;
       if (loadEndEl) {
-        const finished = out.length > 0 && out.length <= shown;
+        const finished = shownCards > 0 && shownCards <= shown;
         loadEndEl.hidden = !finished;
-        loadEndEl.textContent = finished ? 'دي كل الأصناف — ' + out.length + ' ' + itemsWord(out.length) : '';
+        loadEndEl.textContent = finished ? 'دي كل الأصناف — ' + shownCards + ' ' + itemsWord(shownCards) : '';
       }
       resetBtn.hidden = !(cat !== 'all' || q.trim());
       $$('#chips .chip').forEach(c => {
@@ -2805,23 +2823,6 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     });
   }
 
-  function injectLd(bySlug) {
-    var slug = hostPdp && hostPdp.getAttribute('data-slug');
-    var list = slug && bySlug && bySlug[slug];
-    if (!list || !list.length) return;
-    var ld = {
-      '@context': 'https://schema.org', '@type': 'Product',
-      name: document.querySelector('.pdp-info h1') ? document.querySelector('.pdp-info h1').textContent.trim() : slug,
-      aggregateRating: { '@type': 'AggregateRating', ratingValue: avgOf(list).toFixed(1), reviewCount: list.length, bestRating: 5, worstRating: 1 },
-      review: list.map(function (x) {
-        return { '@type': 'Review', reviewRating: { '@type': 'Rating', ratingValue: x.rating || 5, bestRating: 5 }, author: { '@type': 'Person', name: x.name }, reviewBody: x.text, datePublished: x.date || undefined };
-      })
-    };
-    var s = document.createElement('script');
-    s.type = 'application/ld+json';
-    s.textContent = JSON.stringify(ld);
-    document.head.appendChild(s);
-  }
 
   /* المصدر بقى D1: آراء متأكدة من أوردر مسلَّم ومعتمدة من اللوحة.
      مفيش ملف تقييمات ثابت، ومفيش نماذج — اللي بيظهر حقيقي بس. */
@@ -2842,7 +2843,6 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     window.__drazReviewsPaint = function () { renderCards(bySlug); };
     renderCards(bySlug);
     [400, 900, 1600, 2600].forEach(function (t) { setTimeout(function () { renderCards(bySlug); }, t); });
-    if (!ph && !FORCE_EMPTY) injectLd(bySlug);
   }).catch(function () {});
 })();
 
@@ -2856,11 +2856,23 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   fetch('/api/stats', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d || !d.total) return;
     els.forEach(function (el) {
-      if (el.hasAttribute('data-n-items')) el.textContent = d.total;
-      else if (el.hasAttribute('data-n-cat')) {
+      /* (٢٤/١٢) ممنوع أي «وإلا» عامة بتكتب رقم: كل عنصر بيتحكم بسمته.
+         الشارة <b data-n-items>82</b> كانت بتقع في else وتاخد عدد الأقسام (٧)
+         لأن نصها مش فاضي. العنصر اللي مالوش سمة معروفة يتساب زي ما هو. */
+      if (el.hasAttribute('data-n-items')) {
+        /* (٢٤/١٢) الرقم ملك البناء (عدد كروت /products/ = ٥٢). /api/stats بيرجع
+           عدد الأصناف المميزة (٤٧) لأن الصنف الواحد بقى له أكتر من كارت، فلو
+           الجافاسكريبت كتبه فوق الرقم المرسوم هيبقى فيه رقمين تانيين. */
+        return;
+      }
+      if (el.hasAttribute('data-n-cat')) {
         var k = el.getAttribute('data-n-cat');
         if (d.cats && d.cats[k] != null) el.textContent = d.cats[k] + ' ' + itemsWord(d.cats[k]);
-      } else el.textContent = Object.keys(d.cats || {}).length;
+        return;
+      }
+      if (el.hasAttribute('data-n-cats')) {
+        if (!el.textContent.trim()) el.textContent = Object.keys(d.cats || {}).length;
+      }
     });
     /* الكلمة اللي بعد الرقم لازم تطابق الجمع: ٣–١٠ «أصناف/أقسام»، غير كده «صنف/قسم» */
     var catsWord = function (n) { var v = Number(n) || 0; return (v >= 3 && v <= 10) ? 'أقسام' : 'قسم'; };

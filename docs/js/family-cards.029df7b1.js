@@ -122,7 +122,7 @@
               watchPrice(c);
               /* الزرار بيختار المقاس الظاهر: بيفتح صفحة المقاس المختار */
               var act = c.querySelector('.card-actions a, .card-actions button');
-              if (act) act.textContent = 'اختار المقاس';
+              if (act) act.textContent = 'شوف التفاصيل';
               var body = c.querySelector('.card-body');
               var anchor = body ? body.querySelector('.card-actions') : null;
               if (body && bar.parentNode !== body) {
