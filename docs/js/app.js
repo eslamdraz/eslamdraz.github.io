@@ -645,6 +645,31 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   }
   function removeItem(k) { cart = cart.filter(x => keyOf(x) !== k); save(); renderCart(); }
 
+  /* (٢٤/١٢) «فرّغ السلة»: زرار نصّي هادي بنفس لغة «احذف»، بتأكيد على خطوتين
+     (ضغطة أولى تسلّح، ضغطة تانية تفرّغ). مفيش نافذة تأكيد من المتصفح. */
+  function clearAllCart() { cart = []; save(); renderCart(); toast('السلة اتفضّت'); }
+
+  function mountClearCart() {
+    const mk = () => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'text-button clear-cart';
+      b.setAttribute('data-clear-cart', '');
+      b.textContent = 'فرّغ السلة';
+      return b;
+    };
+    const links = document.querySelector('#cart-drawer .drawer-links');
+    if (links && !links.parentNode.querySelector('[data-clear-cart]')) links.insertAdjacentElement('afterend', mk());
+    const items = document.getElementById('cart-page-items');
+    if (items && !items.parentNode.querySelector('[data-clear-cart]')) items.insertAdjacentElement('afterend', mk());
+    syncClearCart();
+  }
+
+  function syncClearCart() {
+    const has = cart.length > 0;
+    $$('#cart-page-main [data-clear-cart]').forEach(b => { b.hidden = !has; });
+  }
+
   const waMsg = (lines, meta) => {
     const t = ['السلام عليكم، عايز أطلب من دراز للتجارة:', ''];
     lines.forEach((l, i) => {
@@ -823,6 +848,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   function renderCartPage() {
     const box = $('#cart-page-items'); if (!box) return;
     const has = cart.length > 0;
+    syncClearCart();
     const empty = $('#cart-page-empty'), main = $('#cart-page-main');
     if (empty) empty.hidden = has;
     if (main) main.hidden = !has;
@@ -1056,6 +1082,21 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     if (ev.target.id === 'cart-overlay') { closeCart(); return; }
     const del = ev.target.closest('[data-del]');
     if (del) { removeItem(del.dataset.del); toast('اتشال من السلة'); return; }
+    const clr = ev.target.closest('[data-clear-cart]');
+    if (clr) {
+      if (clr.dataset.armed === '1') {
+        clr.dataset.armed = '0';
+        clearTimeout(clr._t);
+        clearAllCart();
+        return;
+      }
+      clr.dataset.armed = '1';
+      clr.dataset.label = clr.textContent;
+      clr.textContent = 'متأكد؟ اضغط تاني للتفريغ';
+      clearTimeout(clr._t);
+      clr._t = setTimeout(() => { clr.dataset.armed = '0'; clr.textContent = clr.dataset.label || 'فرّغ السلة'; }, 5000);
+      return;
+    }
     const addBtn = ev.target.closest('[data-add]');
     if (addBtn) {
       ev.preventDefault();
@@ -1099,6 +1140,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
   }
   renderCart();
+  mountClearCart();
   wireCoupon();
   document.addEventListener('cart:changed', () => { if (!paintingQuote) refreshQuote(); });
   if (cart.length) refreshQuote(true);
@@ -2696,7 +2738,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     const synced = (d.fallback && d.fallback_at) ? new Date(d.fallback_at) : (d.at ? new Date(d.at) : null);
     let shown = '';
     if (synced && Number.isFinite(synced.getTime())) {
-      shown = new Intl.DateTimeFormat('en-GB', {timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(synced);
+      shown = new Intl.DateTimeFormat('en-GB', {timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(synced) + ' — ' + new Intl.DateTimeFormat('en-GB', {timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(synced);
       $$('[data-price-sync]').forEach(el => {
         const time = document.createElement('time');
         time.dateTime = synced.toISOString();
@@ -2707,7 +2749,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     } else {
       /* مفيش تاريخ متاح: السطر يختفي خالص. نص نظام زي «غير متاح حاليًا»
          ماينفعش يظهر للعميل. */
-      $$('[data-price-sync]').forEach(el => { el.hidden = true; });
+      $$('[data-price-sync]').forEach(el => { el.textContent = 'مش قادرين نعرض وقت آخر تحديث للأسعار دلوقتي.'; });
     }
     /* (٢٢/١٢) نسخة احتياطية = أسعار قديمة محتملة → نفس قاعدة «مفيش بيع بسعر قديم». */
     PRICE.state = d.fallback ? 'stale' : 'ready';
