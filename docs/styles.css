@@ -1560,15 +1560,6 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
   .hero-actions .btn { padding: 10px 14px; font-size: 13.5px; }
   .hero-actions .btn-quote { display: none; }
   .trust-chips { margin-top: 8px; }
-  /* (٢٤/١٢) إسلام: «كلام تحت كوباية مش فوقها». البادجين كانوا متراكبين على
-     الصورة (position:absolute) والصورة أقصر منهم فالنص كان فوق الكوباية.
-     على الموبايل بقوا تحت الصورة في التدفق العادي — مفيش تراكب خالص. */
-  .hero-media { display: flex; flex-direction: column; gap: 8px; }
-  .hero-media img { order: 1; }
-  .hero-badge { position: static; padding: 8px 10px; border-radius: 12px; max-width: none; order: 2; align-self: stretch; text-align: center; }
-  .hero-badge-1 { order: 2; }
-  .hero-badge-2 { order: 3; }
-  .hero-badge b { white-space: normal; }
   .hero-badge span { white-space: normal; line-height: 1.3; }
   .hero-badge b { font-size: 13.5px; }
   .hero-badge span { font-size: 9.5px; }
@@ -1621,10 +1612,16 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
    على سطر «دراز للتجارة · مستلزمات تعبئة وتغليف». البادج لازم يفضل جوه الصورة
    بمسافة ١٦px على الأقل من الحافة السفلية. */
 @media (max-width: 900px) {
-  .hero-media { padding-bottom: 6px; }
-  .hero-badge-1 { top: 10px; left: 10px; right: auto; bottom: auto; }
-  .hero-badge-2 { bottom: 16px; right: 10px; top: auto; left: auto; max-width: calc(100% - 20px); }
-  .hero-badge { position: absolute; }
+  /* (٢٤/١٢) إسلام: «كلام تحت كوباية مش فوقها». قبل كده البادجين كانوا
+     position:absolute جوه الصورة، والصورة أقصر منهم فالنص كان فوق الكوباية.
+     دلوقتي البادجين تحت الصورة في التدفق العادي: مفيش تراكب مع الصورة ولا
+     مع سطر «دراز للتجارة» اللي فوق. */
+  .hero-media { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+  .hero-media img { order: 1; }
+  .hero-badge { position: static; order: 2; max-width: none; align-self: stretch; text-align: center; padding: 8px 10px; border-radius: 12px; }
+  .hero-badge-1 { order: 2; top: auto; left: auto; right: auto; bottom: auto; }
+  .hero-badge-2 { order: 3; top: auto; left: auto; right: auto; bottom: auto; max-width: none; }
+  .hero-badge b { white-space: normal; }
   .hero { overflow: visible; }
 }
 
