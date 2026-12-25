@@ -2392,7 +2392,12 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           return;
         }
         showErr((res.body && res.body.error) || 'مقدرناش نسجل الطلب. جرب تاني أو ابعت على واتساب.');
-        if (res.status === 403) { try { tsReset(); tsWait(1500); } catch (e) {} }
+        if (res.status === 403) {
+          /* (٢٥/١٢) التوكن المرفوض هو السبب الوحيد الباقي للـ403 — لو الإعادة
+             بفشل، العميل لازم يشوف مسار بديل شغال (لينك الواتساب في نفس الصندوق). */
+          showErr('مقدرناش نتأكد إنك مش روبوت على الشبكة دي. ابعت طلبك على واتساب من اللينك اللي تحت وبنكمله معاك فورًا.');
+          try { tsReset(); tsWait(1500); } catch (e) {}
+        }
         track('order_failed', { item_id: meta.order, value: total(), currency: 'EGP' });
         return;
       }

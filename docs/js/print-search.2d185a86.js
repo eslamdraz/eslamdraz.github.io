@@ -3,7 +3,11 @@
   var groups=[].slice.call(document.querySelectorAll('.print-group'));
   var rows=[].slice.call(document.querySelectorAll('.print-group tr[data-code]'));
   var out=document.querySelector('[data-print-count]');
-  function norm(s){return String(s||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();}
+  /* (٢٥/١٢) التطبيع والمرادفات من ملف مشترك raw/js/search-norm.js — نفس المنطق
+     في العربي والإنجليزي وفي اختبار البناء. */
+  var NORM = (window.drazSearch && window.drazSearch.norm) ? window.drazSearch.norm
+    : function(s){return String(s||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();};
+  function norm(s){return NORM(s);}
   var data=rows.map(function(tr){return {tr:tr,t:norm(tr.textContent)};});
   var counts=groups.map(function(g){
     var el=g.querySelector('.print-count');
