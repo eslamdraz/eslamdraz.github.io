@@ -3184,13 +3184,7 @@ function logoInfo() {
   function mount() {
     /* الزرار العايم اتشال: التواصل بقى من أيقونة واتساب في الهيدر الثابت — زرار واحد ظاهر دايماً */
     if (document.querySelector('.product-grid')) document.body.classList.add('has-grid');
-    var avail = document.querySelector('.pdp-avail');
-    if (avail && !avail.querySelector('.deliv-inline')) {
-      var sp = document.createElement('span');
-      sp.className = 'deliv-inline';
-      sp.textContent = 'بنوصل لكل محافظات مصر. مفيش حد أدنى للطلب.';
-      avail.appendChild(sp);
-    }
+    /* (٢٥/١٢) مفيش عرض توفّر على صفحة الصنف: جملة التوصيل بقت ثابتة في الصفحة. */
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
@@ -3322,8 +3316,6 @@ document.addEventListener('click', function (e) {
    الصفحة الثابتة بتفضل تخدم للزوار والمحركات، والحالة بتتكتب بعد التحميل. */
 (function () {
   if (!/^\/p\//.test(location.pathname)) return;
-  const avail = document.querySelector('.pdp-avail');
-  if (!avail) return;
   const slug = (location.pathname.split('/')[2] || '').trim();
   if (!slug) return;
   fetch('/api/state?slug=' + encodeURIComponent(slug), { cache: 'no-store' })
@@ -3353,24 +3345,10 @@ document.addEventListener('click', function (e) {
           if (u2) u2.textContent = '× ' + rec.unit;
         }
       }
+      /* (٢٥/١٢) قرار إسلام (١٤/١٢): الموقع مبيبيّنش توفّر ولا كميات — ولا حتى
+         بتعطيل زرار. الحالة الداخلية بتتسجل عندنا في اللوحة، والشاشة مابتعلنش عنها. */
       if (j.state !== 'out') return;
-      avail.textContent = 'غير متوفر حالياً — كلّمنا على واتساب ونوفّره لك في أقرب وقت.';
-      avail.classList.add('is-out');
-      document.querySelectorAll('[data-add]').forEach((b) => {
-        b.disabled = true;
-        b.setAttribute('aria-disabled', 'true');
-        b.removeAttribute('data-add');
-      });
-      /* زر الشريط السفلي وزر الصفحة مربوطين بالمعرّف مش بالـdata-add */
-      ['pdp-add', 'bar-add', 'pdp-buynow'].forEach((id) => {
-        const b = document.getElementById(id);
-        if (!b) return;
-        b.disabled = true;
-        b.setAttribute('aria-disabled', 'true');
-        b.classList.remove('is-loading');
-        b.removeAttribute('aria-busy');
-        b.textContent = 'غير متوفر';
-      });
+      return;
     })
     .catch(() => {});
 })();
