@@ -1227,6 +1227,27 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       unitsBox.innerHTML = p.variants[vi].opts.map((o, k) =>
         `<button type="button" class="opt" data-ui="${k}" aria-pressed="${k === ui}">${esc(o.unit)}<small>${money(o.price)} جنيه</small></button>`).join('');
     }
+    /* (٢٥/١٢) العنوان يتبع الخيار المحدد. عيب الفحص اليومي: لينك بـ?vi=&ui=
+       كان بيعرض المقاس والسعر الصح والعنوان يفضل على المقاس الافتراضي (١١ لينك
+       من ٥٥). الشكل محفوظ زي السيرفر بالحرف: «<اسم الخيار> — <الوحدة> | دراز للتجارة». */
+    let TITLE_TAIL = null;
+    function syncTitle() {
+      try {
+        const v = p.variants[vi];
+        if (!v || !v.name) return;
+        const cur = String(document.title || '');
+        /* الذيول بتتحسب مرة واحدة من عنوان السيرفر الأصلي: اسم الخيار نفسه فيه
+           «—» (زي «أطباق فوم — ثمن كيلو»)، فلو حسبناها كل مرة من العنوان الحالي
+           الاسم كان بيتراكم على نفسه. */
+        if (TITLE_TAIL === null) {
+          const i = cur.lastIndexOf(' — ');
+          TITLE_TAIL = i > 0 ? cur.slice(i) : ' | دراز للتجارة';
+        }
+        const next = v.name + TITLE_TAIL;
+        if (next !== cur) document.title = next;
+      } catch (e) {}
+    }
+
     function paint() {
       const o = opt(), v = p.variants[vi];
       paintImg(v);
@@ -1269,7 +1290,8 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           b.removeAttribute('aria-busy');
         });
       }
-      const offBadge = $('#pdp-offer');
+            syncTitle();
+const offBadge = $('#pdp-offer');
       if (offBadge) {
         const pct = (lv && lv.pc) || (d && d.pct) || 0;
         offBadge.hidden = !off;

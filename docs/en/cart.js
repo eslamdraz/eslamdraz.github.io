@@ -44,9 +44,35 @@
     if(f){ f.q=(Number(f.q)||1)+1; if(it.p!=null) f.p=it.p; } else { it.q=1; items.push(it); }
     save(items);
     if(document.getElementById('en-cart-lines')) render();
+    headerCount();
     b.textContent='Added'; setTimeout(function(){ b.textContent='Add to cart'; },1200);
   });
+  // (٢٥/١٢) قائمة الموبايل: السكربت الإنلاين كان بيحجبه CSP (script-src 'self')،
+  // فزر Menu ما كانش بيفتح أصلاً. التوجل بقى هنا، في ملف محلي مسموح.
+  function navToggle(){
+    var b=document.querySelector('.en-nav-toggle'), n=document.getElementById('en-nav');
+    if(!b||!n) return;
+    if(n.parentElement) n.parentElement.style.position='relative';
+    b.addEventListener('click', function(){
+      var open=b.getAttribute('aria-expanded')==='true';
+      b.setAttribute('aria-expanded', open?'false':'true');
+      n.classList.toggle('is-open', !open);
+      if(open){ n.style.display=''; }
+      else { n.style.display='flex'; n.style.flexDirection='column'; n.style.position='absolute';
+             n.style.insetInlineStart='0'; n.style.top='100%'; n.style.background='#fff';
+             n.style.padding='10px 16px'; n.style.zIndex='50';
+             n.style.boxShadow='0 10px 24px rgba(0,0,0,.12)'; n.style.borderRadius='0 0 12px 12px'; }
+    });
+  }
+  function headerCount(){
+    var n=read().reduce(function(a,x){ return a+(Number(x.q)||0); },0);
+    var el=document.getElementById('en-cart-n');
+    if(!el) return;
+    el.textContent=n?String(n):'';
+    el.hidden=!n;
+  }
   document.addEventListener('DOMContentLoaded', function(){
+    navToggle(); headerCount();
     render();
     var clr=document.getElementById('en-cart-clear');
     if(clr) clr.onclick=function(){ if(clr.dataset.armed==='1'){ save([]); clr.dataset.armed=''; clr.textContent='Clear cart'; render(); }
