@@ -322,6 +322,21 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       return isFinite(t) ? (Date.now() - t) / 60000 : null;
     } catch (e) { return null; }
   }
+  /* (٢٦/١٢) إسلام: كارت بيقول «من جنيه / كرتونة» من غير رقم = أخطر من صورة ناقصة.
+     أي كارت سعره فاضي بعد ما الأسعار تستقر، بنشيل سطر السعر كله بدل ما نسيبه فاضي. */
+  function hideEmptyPrices() {
+    try {
+      document.querySelectorAll('.card-price').forEach((cp) => {
+        const a = cp.querySelector('.amount');
+        if (!a) return;
+        cp.style.display = String(a.textContent || '').trim() ? '' : 'none';
+      });
+    } catch (e) {}
+  }
+  try {
+    window.addEventListener('load', () => { hideEmptyPrices(); setTimeout(hideEmptyPrices, 2500); setTimeout(hideEmptyPrices, 6000); });
+  } catch (e) {}
+
   function blankPrices() {
     PRICE_VERIFIED = false;
     try { window.__drazPriceVerified = false; } catch (e) {}
@@ -1969,10 +1984,18 @@ const offBadge = $('#pdp-offer');
         if (a) usedSlugs.add((a.getAttribute('href') || '').split('/')[2]);
       });
     }
-    const pool = all.filter(it => !usedSlugs.has(it.s));
+    /* (٢٦/١٢) إسلام: الرئيسية تعرض كل الكروت مرة واحدة، وبلوك الطباعة بعد آخر
+       كارت فعليًا. والكارت كارت عائلة واحد — قبل كده كان صف لكل مقاس فيطلع
+       كارت مكرر لنفس العائلة والعدّاد يقول ٦٤ وهو مش ٤٤. */
+    const seenSlug = new Set();
+    const pool = all.filter(it => {
+      if (!it || usedSlugs.has(it.s) || seenSlug.has(it.s)) return false;
+      seenSlug.add(it.s);
+      return true;
+    });
     if (!pool.length) { statusEl.innerHTML = 'دي كل الأصناف (<b>' + all.length + '</b> ' + itemsWord(all.length) + ')'; return; }
     const total = baseCount + pool.length;
-    const BATCH = 8;
+    const BATCH = pool.length || 8;
     let shown = 0, done = false;
     const paint = () => {
       statusEl.innerHTML = 'عرضنا <b>' + (baseCount + shown) + '</b> من <b>' + total + '</b> ' + itemsWord(total);
@@ -1980,8 +2003,8 @@ const offBadge = $('#pdp-offer');
     const finish = () => {
       if (done) return;
       done = true;
-      statusEl.innerHTML = 'خلصنا — دي كل الأصناف (<b>' + total + '</b> ' + itemsWord(total) + ')';
-      if (moreA) moreA.textContent = 'افتح صفحة المنتجات';
+      statusEl.innerHTML = 'دي كل الأصناف (<b>' + total + '</b> ' + itemsWord(total) + ')';
+      if (moreA) moreA.style.display = 'none';
     };
     const append = () => {
       if (done) return;
@@ -2396,6 +2419,15 @@ const offBadge = $('#pdp-offer');
          بيرمي توكن شغال وبيفتح سباق مع التحدي. بناخد التوكن اللي موجود، ولو مفيش
          بنستنى الودجت نفسه ٦ ثواني من غير تصفير. ولو ما جاش، السيرفر بيقبل الطلب
          وبيعلّمه «محتاج مراجعة» — مفيش عميل بيضيع. */
+      /* (٢٦/١٢) بند ٤: لوحة «طلبك وصلنا» ممنوع تبان أثناء الإرسال — لا رقم «—»
+         ولا إجمالي ٠ جنيه. بتتقفل قبل الشبكة وبتتفتح بس بعد رد السيرفر بالنجاح. */
+      try {
+        const dPre = document.getElementById('order-done');
+        if (dPre) dPre.hidden = true;
+        const stPre = document.getElementById('done-state');
+        if (stPre) { stPre.hidden = true; stPre.textContent = ''; }
+      } catch (e) {}
+      progress('بيتم الإرسال…');
       let tsTok = tsToken();
       if (!tsTok && !window.__DRAZ_MIRROR) { progress('بنأكد إنك مش روبوت…'); tsTok = await tsWait(6000); }
       progress('بنبعت الطلب للسيرفر…');
