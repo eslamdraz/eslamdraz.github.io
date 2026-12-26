@@ -1791,10 +1791,12 @@ const offBadge = $('#pdp-offer');
       if (im) {
         const base = imgAttr.replace(/\.(webp|jpe?g|png)$/i, '');
         const w4 = base + '-400.webp', w8 = base + '-800.webp';
+        /* (٢٦/١٢) الـfallback بـjpg: الـ<img> بيفضل jpg والـsource هو اللي webp */
+        const j4 = base + '-400.jpg', j8 = base + '-800.jpg';
         im.removeAttribute('data-draz-ph');
         im.style.opacity = '1';
-        im.setAttribute('src', w4);
-        im.setAttribute('srcset', w4 + ' 400w, ' + w8 + ' 800w');
+        im.setAttribute('src', j4);
+        im.setAttribute('srcset', j4 + ' 400w, ' + j8 + ' 800w');
         /* لو الكارت فيه <picture><source>، الـsource هو اللي بياخد الأولوية */
         const srcEl = card.querySelector('.card-media picture source');
         if (srcEl) { srcEl.setAttribute('srcset', w4 + ' 400w, ' + w8 + ' 800w'); srcEl.setAttribute('type', 'image/webp'); }
