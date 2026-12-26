@@ -218,6 +218,11 @@ bdi{unicode-bidi:isolate}
 }
 .card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);border-color:#DCE3E7}
 .card-media{position:relative;display:block;background:var(--card);aspect-ratio:1/1;overflow:hidden}
+/* (٢٦/١٢ — إسلام) بلاسهولدر فوري: أرضية كريمي + لوجو بيبان قبل ما الصورة توصل،
+   وفاضل مكانه لو الصورة فشلت. ممنوع أي كارت يبان أبيض في أي لحظة. */
+.card-media{background-color:#FAF8F4;background-image:linear-gradient(rgba(250,248,244,.55),rgba(250,248,244,.55)),url('/assets/logo-draz-2026-384.webp');background-repeat:no-repeat;background-position:center;background-size:34%}
+.card-media.is-contain{background-size:30%}
+.card-media img{position:relative;z-index:1}
 .card-media img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;padding:0;transition:transform .35s ease}
 .card-media.is-contain img{object-fit:contain;background:var(--card)}
 .card:hover .card-media.is-contain img{transform:none}
@@ -1098,8 +1103,8 @@ body.drawer-open .toast.show{transform:translateX(-50%) translateY(0)}
 /* ---------- 2026-12-14: صورة إسلام لأغطية البلاستيك الأسود ----------
    الصورة ٥١٦×٣٨٧ (٤:٣) مش مربعة. الإطار بياخد شكل الصورة نفسها بدل ما
    يتقص منها حرف أو تتحط أشرطة حوالين خلفية رمادية. الصورة ما اتلمستش. */
-.card-media:has(img[src*="lids-black"]){aspect-ratio:516/387;background:#fff}
-.card-media img[src*="lids-black"]{object-fit:cover;background:#fff}
+.card-media:has(img[src*="lids-black"]){aspect-ratio:516/387;background-color:#FAF8F4;background-image:linear-gradient(rgba(250,248,244,.55),rgba(250,248,244,.55)),url('/assets/logo-draz-2026-384.webp');background-repeat:no-repeat;background-position:center;background-size:34%}
+.card-media img[src*="lids-black"]{object-fit:cover;background:transparent}
 .card:hover .card-media img[src*="lids-black"]{transform:none}
 .pdp-figure.is-real-photo{max-width:516px;margin-inline:auto;background:#fff}
 .pdp-figure.is-real-photo img{aspect-ratio:auto;height:auto;object-fit:contain;background:#fff}
@@ -1326,8 +1331,8 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
 /* ---------- توحيد مربع صورة كارت المنتج ----------
    بعض الصور كانت بأبعاد مختلفة فطول الكارت بيختلف والاسم والعداد على مستويات مختلفة.
    دلوقتي المربع واحد لكل الكروت والصورة كاملة جواه من غير قص. */
-.card-media{aspect-ratio:1/1 !important;background:#fff}
-.card-media img{object-fit:contain !important;background:#fff}
+.card-media{aspect-ratio:1/1 !important;background-color:#FAF8F4;background-image:linear-gradient(rgba(250,248,244,.55),rgba(250,248,244,.55)),url('/assets/logo-draz-2026-384.webp');background-repeat:no-repeat;background-position:center;background-size:34%}
+.card-media img{object-fit:contain !important;background:transparent}
 
 /* ---------- شاشات ضيقة جدًا (٣٢٠–٣٥٩ بكسل) ----------
    الهيدر كان بيطلع بره الشاشة ٢١ بكسل وزر السلة بيتقطع. بنصغّر اللوجو،
@@ -1677,11 +1682,13 @@ section.seo-copy .container,.item-bullets,.item-bullets li{width:100%;max-width:
    إسلام طلب كارت واحد لكل عائلة باختيارات جواه. الشرايح كانت سطر بيسحب
    أفقيًا، فكان بيبان منها مقاس أو اتنين والباقي مستخبي برّه الكارت (شوف
    صور الموبايل ٣٩٠). دلوقتي بتلتف على أكتر من سطر — كل الاختيارات ظاهرة. */
-.card-sizes{flex-wrap:wrap;overflow-x:visible}
+.card-sizes{flex-wrap:wrap;overflow-x:visible;gap:4px}
 
 /* ٢٦/١٢: شريحة المقاس الطويلة (زي «جامبو كمترا أو التفاحة - 5 كيلو») كانت بتطلع
    برّه حدود الكارت. خلّيناها تلتف جوه الكارت بدل ما تتقص. */
-.size-chip{max-width:100%;white-space:normal;text-align:center;line-height:1.25;padding-top:6px;padding-bottom:6px}
+.size-chip{max-width:100%;white-space:normal;text-align:center;line-height:1.2;padding:3px 8px;min-height:36px;font-size:12px;border-radius:9px}
+/* (٢٦/١٢ — إسلام): شرايح المقاس تفضل عرضية في صف واحد وتلتف على سطرين، مش تحت بعض. */
+.card .card-sizes{flex-direction:row;align-items:center}
 
 /* ٢٦/١٢ (إسلام): فراغ أبيض ميت في آخر صفحات القوايم — بعد آخر كارت، وقبل «شوف كمان»
    وقبل الفوتر. المسافات دي كانت ٣٠+١٠+٦٦+٤٠px. دلوقتي الصفحة تقفل على آخر كارت
@@ -1691,3 +1698,12 @@ section.seo-copy .container,.item-bullets,.item-bullets li{width:100%;max-width:
 .related-links{padding:12px 0 4px}
 /* ٢٦/١٢: نفس السبب — padding القسم كان بيسيب ~٥٦px فاضية قبل «شوف كمان» */
 section:has(#grid){padding-bottom:4px}
+
+/* (٢٦/١٢ — إسلام) صورة بديلة: اللوجو بيملا مكان أي صورة فشلت، مفيش مساحة بيضا. */
+.card img.is-placeholder{object-fit:contain;padding:22%;background:var(--card)}
+
+/* (٢٦/١٢ — إسلام) تايلات الأقسام: نفس معالجة الكروت — كريمي + لوجو باهت من أول render،
+   ومقاس ثابت ١:١، فمفيش تايل فاضي أبيض أو كريمي فاضي. */
+.cat-tile img{aspect-ratio:1/1;background-color:#FAF8F4;
+  background-image:linear-gradient(rgba(250,248,244,.55),rgba(250,248,244,.55)),url('/assets/logo-draz-2026-384.webp');
+  background-repeat:no-repeat;background-position:center;background-size:62%}

@@ -101,7 +101,13 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     ? withWebp(imgName(i), `<img src="${imgUrl(imgName(i), 400)}" alt="" width="${sz}" height="${sz}"${NOIMG} loading="lazy">`)
     : `<span class="line-ph" aria-hidden="true" style="width:${sz}px;height:${sz}px"><svg viewBox="0 0 24 24" width="${Math.round(sz/2)}" height="${Math.round(sz/2)}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>`;
   // panel items keep their own uploaded image path (/img/<id>); site assets use a base name
-  const imgUrl = (name, w) => (/^\//.test(name || '') ? name : '/assets/' + name + '-' + w + '.webp');
+  /* (٢٦/١٢ — إسلام) مسار صورة مطلق من غير امتداد كان بيرجع زي ما هو → 404 → كارت أبيض
+     (زي «أكياس سلوفان» و«واحد عين»). دلوقتي بنكمّل نسخة العرض الموجودة على القرص. */
+  const imgUrl = (name, w) => {
+    const n = name || '';
+    if (/^\//.test(n)) return /\.(webp|jpe?g|png|avif|svg)$/i.test(n) ? n : n + '-' + w + '.webp';
+    return '/assets/' + n + '-' + w + '.webp';
+  };
   /* وصف الصورة للقارئ وللبيع: صورة الكوباية المطبوعة بشعار DRAZ بتحل محل صورة
      المخزون لكل كوبايات الكرتون السبعة. */
   const webpAssets = new Set(['/assets/cup-paper-real-draz.jpg','/assets/hinged-box-size-8-real.jpg','/assets/holder-2-real-v2.jpg','/assets/stretch-film-real.jpg']);
@@ -1583,7 +1589,7 @@ const offBadge = $('#pdp-offer');
       const dims = it.f ? `width="${it.iw}" height="${it.ih}"` : 'width="400" height="400"';
       return `<article class="card"${flat ? ` data-flat="1" data-vn="${esc(it.vn || it.n)}" data-un="${esc(it.un)}"` : ''}>
         <a class="card-media${fitCls}${it.i ? '' : ' has-noimg'}" href="/p/${it.s}/${flat ? '?vi=' + it.vi + '&ui=' + it.ui : ''}" aria-label="${esc(disp(it))}">
-          ${it.i ? withWebp(it.i, `<img src="${imgUrl(it.i, 400)}" srcset="${/^\//.test(it.i) ? imgUrl(it.i, 400) : imgUrl(it.i, 400) + ' 400w, ' + imgUrl(it.i, 800) + ' 800w'}" sizes="(max-width:760px) 45vw, 280px" alt="${esc(imgAlt(it))}" ${dims} ${load}>`) : ''}
+          ${it.i ? withWebp(it.i, `<img src="${imgUrl(it.i, 400)}" srcset="${/^\//.test(it.i) ? imgUrl(it.i, 400) + ' 400w, ' + imgUrl(it.i, 800) + ' 800w' : imgUrl(it.i, 400) + ' 400w, ' + imgUrl(it.i, 800) + ' 800w'}" sizes="(max-width:760px) 45vw, 280px" alt="${esc(imgAlt(it))}" ${dims} ${load}>`) : ''}
           ${sizeChip}${tag}${dtag}
         </a>
         <div class="card-body">
