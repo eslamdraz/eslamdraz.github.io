@@ -1,11 +1,11 @@
 {
- "mirrored_at": "2026-12-26T17:28:10+00:00",
- "last_run_at": "2026-12-26T22:28:06+00:00",
+ "mirrored_at": "2026-12-26T23:10:00+00:00",
+ "last_run_at": "2026-12-26T23:10:00+00:00",
  "source": "https://drazfortrade.com",
  "pages": 148,
- "assets": 368,
+ "assets": 377,
  "price_items": 82,
- "mb": 17.62,
+ "mb": 17.74,
  "failed_refs": 0,
- "source_fingerprint": "efda3cdf3583b405b3e9af3a50d2e04f"
+ "source_fingerprint": "50d7ab259c8bf285a2b91617a8d79908"
 }
