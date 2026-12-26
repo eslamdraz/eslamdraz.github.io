@@ -1672,3 +1672,22 @@ section.seo-copy .container,.item-bullets,.item-bullets li{width:100%;max-width:
 .cartbar-close:hover{background:rgba(255,255,255,.28)}
 .cartbar-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .cartbar-inner{padding-inline-start:48px}
+
+/* ---------- ٢٦/١٢: شرايح المقاسات على كارت العائلة ----------
+   إسلام طلب كارت واحد لكل عائلة باختيارات جواه. الشرايح كانت سطر بيسحب
+   أفقيًا، فكان بيبان منها مقاس أو اتنين والباقي مستخبي برّه الكارت (شوف
+   صور الموبايل ٣٩٠). دلوقتي بتلتف على أكتر من سطر — كل الاختيارات ظاهرة. */
+.card-sizes{flex-wrap:wrap;overflow-x:visible}
+
+/* ٢٦/١٢: شريحة المقاس الطويلة (زي «جامبو كمترا أو التفاحة - 5 كيلو») كانت بتطلع
+   برّه حدود الكارت. خلّيناها تلتف جوه الكارت بدل ما تتقص. */
+.size-chip{max-width:100%;white-space:normal;text-align:center;line-height:1.25;padding-top:6px;padding-bottom:6px}
+
+/* ٢٦/١٢ (إسلام): فراغ أبيض ميت في آخر صفحات القوايم — بعد آخر كارت، وقبل «شوف كمان»
+   وقبل الفوتر. المسافات دي كانت ٣٠+١٠+٦٦+٤٠px. دلوقتي الصفحة تقفل على آخر كارت
+   ثم «شوف كمان» ثم الفوتر. */
+.load-wrap{margin-top:14px;gap:6px}
+.load-end{margin:0}
+.related-links{padding:12px 0 4px}
+/* ٢٦/١٢: نفس السبب — padding القسم كان بيسيب ~٥٦px فاضية قبل «شوف كمان» */
+section:has(#grid){padding-bottom:4px}

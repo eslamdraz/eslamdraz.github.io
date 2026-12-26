@@ -101,7 +101,7 @@
         bar.className = 'card-family';
         bar.innerHTML =
           '<div class="card-family__head">' +
-          '<span class="card-family__count">متوفر بـ ' + n + ' ' + ((n >= 3 && n <= 10) ? 'مقاسات' : 'مقاس') + '</span>' +
+          '<span class="card-family__count">' + n + ' ' + ((n >= 3 && n <= 10) ? 'مقاسات' : 'مقاس') + '</span>' +
           (n > 1 ? '' : '') +
           '</div>' +
           '<label class="card-family__label" for="fam-' + id + '">اختار المقاس</label>' +

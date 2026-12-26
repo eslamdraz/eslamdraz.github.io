@@ -44,9 +44,10 @@
       n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
     })(window);
     window.fbq('init', cfg.pixel);
-    /* (٢٣/١٢) الـPageView مش بيتحط في الطابور: fbevents.js بياخد الطابور وقت
-       التهيئة قبل ما يجهز الإرسال، فالحدث بيعدّ (eventCount) وما بيطلعش طلب
-       www.facebook.com/tr. الحل: نبعته مرة واحدة بعد ما الملف يخلص تحميل. */
+    /* (٢٦/١٢) PageView من الطابور الرسمي بعد init مباشرة، من غير currency ولا
+       value: ميتا كانت بترفض باراميتر العملة على PageView («Invalid parameter
+       format for currency») فماكانش بيطلع أي طلب facebook.com/tr خالص. */
+    window.fbq('track', 'PageView');
   }
 
   /* ---------- ملفات الشبكة: بعد أول تفاعل أو مؤقت احتياطي ---------- */
@@ -73,11 +74,8 @@
         t.src = 'https://connect.facebook.net/en_US/fbevents.js';
         t.onload = () => {
           net.fb = 'loaded';
-          /* PageView مرة واحدة بس، بعد ما fbevents.js جهز — وفلاج ضد التكرار */
-          if (!fbPvSent) {
-            fbPvSent = true;
-            try { window.fbq('track', 'PageView'); } catch (e) {}
-          }
+          /* (٢٦/١٢) الـPageView بقى في الطابور الرسمي بعد init — مفيش إرسال هنا،
+             عشان ما يتبعتش مرتين ولأن الإرسال من onload كان بيطلع بلا طلب tr. */
           selfcheck();
         };
         t.onerror = () => { net.fb = 'blocked-or-failed'; selfcheck(); };
@@ -140,8 +138,14 @@
       }
       const fbName = FB_MAP[name];
       if (hasFB && window.fbq && fbName) {
-        const p = { currency: params.currency || 'EGP' };
-        if (params.value != null) p.value = params.value;
+        /* (٢٦/١٢) currency/value على أحداث الشراء بس — PageView/ViewContent/Lead
+           مش بياخدوا عملة، وأي باراميتر عملة غلط بيوقف الإرسال عند ميتا. */
+        const MONEY = { AddToCart: 1, InitiateCheckout: 1, Purchase: 1 };
+        const p = {};
+        if (MONEY[fbName]) {
+          p.currency = 'EGP';
+          if (params.value != null) p.value = Number(params.value);
+        }
         if (params.item_id) p.content_ids = [String(params.item_id)];
         if (params.item_name) p.content_name = params.item_name;
         p.content_type = 'product';

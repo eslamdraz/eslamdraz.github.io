@@ -1667,6 +1667,14 @@ const offBadge = $('#pdp-offer');
       t.vn = vn; t.un = un; t.p = eff;
       add.setAttribute('data-add', JSON.stringify(t));
     }
+    /* (٢٦/١٢) لينك «شوف التفاصيل» بيحفظ الشريحة المختارة: الدوس على «ربع»
+       كان بيفتح صفحة الصنف على «ثمن». صفحة الصنف بتقرا ?vi=&ui= من زمان. */
+    const vq = '?vi=' + (Number(chip.getAttribute('data-vi')) || 0) +
+      '&ui=' + (Number(chip.getAttribute('data-ui')) || 0);
+    Array.prototype.forEach.call(card.querySelectorAll('a[href^="/p/"]'), function (a) {
+      const h = String(a.getAttribute('href') || '').split('?')[0];
+      if (h) a.setAttribute('href', h + vq);
+    });
   });
 
   /* ---------------- shop page ---------------- */
