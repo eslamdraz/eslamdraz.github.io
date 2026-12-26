@@ -1151,8 +1151,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
            (اتقاس: ٥ أصناف من ٣٩ كانوا أقل من سعر الشيت). */
         const lv = liveFor(it.s, it.vn, it.un);
         const priced = Object.assign({}, it, lv ? { p: lv.l, ep: lv.off ? lv.p : undefined } : {});
-        add(priced, 1);
-        track('add_to_cart', { item_id: priced.s, item_name: priced.n + (priced.vn ? ' — ' + priced.vn : ''), value: priced.p, quantity: 1, currency: 'EGP' });
+        const stepEl = addBtn.closest('.card') ? addBtn.closest('.card').querySelector('.qs-val') : null;
+        const qty = Math.min(99, Math.max(1, parseInt((stepEl && (stepEl.value || stepEl.textContent)) || '1', 10) || 1));
+        add(priced, qty);
+        track('add_to_cart', { item_id: priced.s, item_name: priced.n + (priced.vn ? ' — ' + priced.vn : ''), value: priced.p, quantity: qty, currency: 'EGP' });
       } catch (e) {}
       return;
     }
@@ -1572,14 +1574,20 @@ const offBadge = $('#pdp-offer');
       const cartSvg = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11.2h10.1L20 7.4H6.4"/><circle cx="9.6" cy="19.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.2" cy="19.4" r="1.5" fill="currentColor" stroke="none"/></svg>';
 
       const load = eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"';
-      const flat = it.vi !== undefined;
+      /* (٢٦/١٢ — إسلام) صف مقاس واحد كان بيتعامل كـ«كارت مسطّح» حتى لو الصنف عنده
+         أكتر من مقاس في sizes-data — فكان بيفضل كارت لوحده بدون شرائح (زي الاسكوتش). */
+      const _pre = (window.__drazSizesOf ? window.__drazSizesOf(it) : (Array.isArray(it.sizes) ? it.sizes : null));
+      const flat = it.vi !== undefined && !(_pre && _pre.length > 1);
       const sizes = (!flat && it.v > 1)
         ? (window.__drazSizesOf ? window.__drazSizesOf(it) : (Array.isArray(it.sizes) ? it.sizes : null))
         : null;
       const hasSizes = !!(sizes && sizes.length > 1);
-      const tag = (!flat && it.v > 1) ? `<span class="card-tag">${it.v} مقاسات</span>` : '';
+      /* (٢٦/١٢ — إسلام) شارة «N مقاسات» مكررة مع «يوجد N أصناف» — اتشالت */
+      const tag = '';
       /* صورة مشتركة بين أكتر من صنف: شيب صغير بقيمة الصنف المميزة فوق الصورة */
-      const sizeChip = (it.sh && it.chip) ? `<span class="card-size">${esc(it.chip)}</span>` : '';
+      /* (٢٦/١٢ — إسلام ٣:٥٦م) الشريحة السودا اللي على الصورة بتعرض اسم المقاس المختار
+         اتشالت خلاص — الاسم موجود في صف الشرائط تحت، وكانت بتزحم الصورة. */
+      const sizeChip = '';
       /* حالة واحدة للصنف من سجل الشيت: ظاهر / غير متوفر */
       const outTag = it.st === 'out' ? '<span class="card-out">غير متوفر</span>' : '';
       const dtag = it.op ? `<span class="card-offer">${it.dp > 1 ? 'خصم ' + it.dp + '٪' : 'خصم'}</span>` : '';
@@ -1597,8 +1605,8 @@ const offBadge = $('#pdp-offer');
           <h3 class="card-title"><a href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${esc(disp(it)).replace("(مصنع برج)", '<span class="maker-line">(مصنع برج)</span>')}</a></h3>
           ${outTag}
           ${flat ? `<div class="card-qty">الوحدة: ${esc(it.ul || it.un)}${it.uq ? ' (' + esc(it.uq) + ')' : ''}</div>` : ''}
-          <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${it.p != null ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(it.p != null ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : it.b)}</span></div>
-          ${hasSizes ? `<div class="card-sizes" role="group" aria-label="المقاسات">${sizes.map(s => `<button type="button" class="size-chip" data-vi="${s.vi}" data-ui="${s.ui}" data-p="${s.p}" data-vn="${esc(s.vn || '')}" data-un="${esc(s.un || '')}" aria-pressed="false">${esc(s.l || s.un || '')}</button>`).join('')}</div>` : ''}
+          <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${it.p != null ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(it.p != null ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : (it.b || it.un || ''))}</span></div>
+          ${hasSizes ? `<div class="card-sizes" role="group" aria-label="المقاسات">${sizes.map((s, si) => `<button type="button" class="size-chip${si === 0 ? ' is-on' : ''}" data-vi="${s.vi}" data-ui="${s.ui}" data-p="${s.p}" data-vn="${esc(s.vn || '')}" data-un="${esc(s.un || '')}" data-img="${esc(s.img || '')}" data-s="${esc(s.s || '')}" aria-pressed="${si === 0 ? 'true' : 'false'}">${esc((function(){try{var _sd=JSON.parse(document.getElementById('sizes-data').textContent)[s.s]||[];for(var _q=0;_q<_sd.length;_q++){if(_sd[_q].vi===s.vi&&_sd[_q].ui===s.ui&&_sd[_q].l)return _sd[_q].l;}}catch(e){}return s.l||s.un||'';})())}</button>`).join('')}</div>` : ''}
           <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">شوف التفاصيل</a>${(!it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(addTarget(it, flat, sizes)))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}<a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a></div>
         </div></article>`;
     
@@ -1649,6 +1657,107 @@ const offBadge = $('#pdp-offer');
 
   /* (٢٤/١٢) شريحة المقاس على كارت العائلة: بتغيّر السعر والوحدة، و«أضف» بيضيف
      المقاس المختار. السعر من نفس خريطة الأسعار الحية لو موجود، وإلا من اللقطة. */
+  /* (٢٦/١٢ — إسلام) نص ظاهر على كارت العائلة: «متوفر مقاسات أخرى» جنب الشرائح */
+  function addSizesNote(root) {
+    var scope = root || document;
+    var rows = scope.querySelectorAll ? scope.querySelectorAll('.card-sizes') : [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r.parentNode) continue;
+      var hostCheck = (r.parentNode && r.parentNode.classList && r.parentNode.classList.contains('sizes-wrap')) ? r.parentNode : r;
+      var next = hostCheck.nextElementSibling;
+      if (next && next.classList && next.classList.contains('sizes-note')) continue;
+      if (r.closest('.card') && r.closest('.card').querySelector('.sizes-badge')) continue;
+      /* (٢٦/١٢) غلاف ثابت حوالين شريط المقاسات + تلاشي فوق الطرفين */
+      try {
+        if (!r.parentNode.classList || !r.parentNode.classList.contains('sizes-wrap')) {
+          var wrap = document.createElement('div');
+          wrap.className = 'sizes-wrap';
+          r.parentNode.insertBefore(wrap, r);
+          wrap.appendChild(r);
+        }
+      } catch (e) {}
+      var d = document.createElement('div');
+      d.className = 'sizes-note';
+      var n = r.querySelectorAll('.size-chip').length;
+      var card = r.closest('.card');
+      if (card) {
+        var oldB = card.querySelector('.sizes-badge');
+        if (oldB) { oldB.textContent = 'يوجد ' + n + ' مقاسات'; continue; }
+        d.className = 'sizes-badge';
+        d.textContent = 'يوجد ' + n + ' مقاسات';
+        card.appendChild(d);
+        continue;
+      }
+      d.textContent = (n > 1 ? 'يوجد ' + n + ' مقاسات' : 'متوفر مقاسات أخرى');
+      var host = (r.parentNode && r.parentNode.classList && r.parentNode.classList.contains('sizes-wrap')) ? r.parentNode : r;
+      host.parentNode.insertBefore(d, host.nextSibling);
+    }
+  }
+  /* (٢٦/١٢ — إسلام) كمية جنب «أضف»: ١..٤ وأكتر، والقيمة تروح للسلة للمقاس المختار */
+  function addQtyStep(root) {
+    var scope = root || document;
+    var acts = scope.querySelectorAll ? scope.querySelectorAll('.card-actions') : [];
+    for (var i = 0; i < acts.length; i++) {
+      var a = acts[i];
+      if (a.querySelector('.qty-step')) continue;
+      var addBtn = a.querySelector('[data-add]');
+      if (!addBtn) continue;
+      var box = document.createElement('div');
+      box.className = 'qty-step';
+      box.innerHTML = '<button type="button" class="qs-btn qs-minus" aria-label="كمية أقل">−</button>' +
+                      '<input class="qs-val" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="99" step="1" value="1" aria-label="الكمية">' +
+                      '<button type="button" class="qs-btn qs-plus" aria-label="كمية أكثر">+</button>';
+      var buy = document.createElement('div');
+      buy.className = 'buy-box';
+      a.insertBefore(buy, addBtn);
+      buy.appendChild(box);
+      buy.appendChild(addBtn);
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var q = e.target && e.target.closest ? e.target.closest('.qs-btn') : null;
+    if (!q) return;
+    e.preventDefault();
+    var box = q.closest('.qty-step');
+    var out = box ? box.querySelector('.qs-val') : null;
+    if (!out) return;
+    var v = parseInt(out.value || out.textContent, 10) || 1;
+    v += q.classList.contains('qs-plus') ? 1 : -1;
+    v = Math.min(99, Math.max(1, v));
+    /* العنصر دايمًا input رقمي — مفيش كتابة نصية عامة */
+    if (out.tagName === 'INPUT') out.value = String(v);
+    var minus = box.querySelector('.qs-minus');
+    if (minus) { minus.textContent = v <= 1 ? '🗑' : '−'; minus.setAttribute('aria-label', v <= 1 ? 'إزالة' : 'كمية أقل'); }
+  });
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el || !el.classList || !el.classList.contains('qs-val')) return;
+    el.value = String(Math.min(99, Math.max(1, parseInt(el.value, 10) || 1)));
+  });
+  /* أي كارت جديد بيتضاف للصفحة لازم ياخد العدّاد والكمية */
+  try {
+    var _enhT = null;
+    var _enh = function () { try { addSizesNote(); addQtyStep(); } catch (e) {} };
+    new MutationObserver(function () {
+      if (_enhT) return;
+      _enhT = setTimeout(function () { _enhT = null; _enh(); }, 250);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+  try { window.__drazQtyStep = addQtyStep; } catch (e) {}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { addQtyStep(); });
+  else { addQtyStep(); }
+  setTimeout(function () { addQtyStep(); }, 600);
+  setTimeout(function () { addQtyStep(); }, 1500);
+  setTimeout(function () { addQtyStep(); }, 3000);
+
+  try { window.__drazSizesNote = addSizesNote; } catch (e) {}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { addSizesNote(); });
+  else { addSizesNote(); }
+  setTimeout(function () { addSizesNote(); }, 600);
+  setTimeout(function () { addSizesNote(); }, 1500);
+  setTimeout(function () { addSizesNote(); }, 3000);
+
   document.addEventListener('click', function (e) {
     const chip = e.target && e.target.closest ? e.target.closest('.size-chip') : null;
     if (!chip) return;
@@ -1670,22 +1779,45 @@ const offBadge = $('#pdp-offer');
     const eff = (live && Number(live.l || live.p)) ? Number(live.l || live.p) : p;
     const amt = card.querySelector('.amount');
     if (amt) {
+      /* لو الأسعار مش متأكدة، منسيبش السطر فاضي — بنعرض سعر الشريحة نفسه */
       const ok = (window.__drazPriceVerified !== false);
-      amt.textContent = ok ? (window.__drazMoney ? window.__drazMoney(eff) : String(eff)) : '';
+      amt.textContent = (ok || eff > 0) ? (window.__drazMoney ? window.__drazMoney(eff) : String(eff)) : '';
       amt.setAttribute('data-price', eff);
+    }
+    /* (٢٦/١٢ — إسلام) كل شريحة بصورتها: لو الشريحة معاها صورة، صورة الكارت تتغيّر معاها */
+    const imgAttr = chip.getAttribute('data-img') || '';
+    if (imgAttr) {
+      const im = card.querySelector('.card-media img');
+      if (im) {
+        const base = imgAttr.replace(/\.(webp|jpe?g|png)$/i, '');
+        const w4 = base + '-400.webp', w8 = base + '-800.webp';
+        im.removeAttribute('data-draz-ph');
+        im.style.opacity = '1';
+        im.setAttribute('src', w4);
+        im.setAttribute('srcset', w4 + ' 400w, ' + w8 + ' 800w');
+        /* لو الكارت فيه <picture><source>، الـsource هو اللي بياخد الأولوية */
+        const srcEl = card.querySelector('.card-media picture source');
+        if (srcEl) { srcEl.setAttribute('srcset', w4 + ' 400w, ' + w8 + ' 800w'); srcEl.setAttribute('type', 'image/webp'); }
+      }
     }
     const from = card.querySelector('.card-price .from');
     if (from) from.remove();
     const cur = card.querySelector('.card-price .cur');
-    if (cur) cur.textContent = 'جنيه / ' + un;
+    if (cur) {
+      const curUn = un || (cur.textContent || '').replace(/^\s*جنيه\s*\/\s*/, '').trim() || 'كرتونة';
+      cur.textContent = 'جنيه / ' + curUn;
+    }
     const add = card.querySelector('[data-add]');
     if (add) {
       let t = {};
       try { t = JSON.parse(String(add.getAttribute('data-add') || '{}').replace(/&quot;/g, '"').replace(/&#39;/g, "'")); } catch (err) { t = {}; }
+      const chipSlug = chip.getAttribute('data-s') || '';
+      if (chipSlug) t.s = chipSlug;
       t.s = t.s || slug;
       t.v = Number(chip.getAttribute('data-vi')) || 0;
       t.u = Number(chip.getAttribute('data-ui')) || 0;
       t.vn = vn; t.un = un; t.p = eff;
+      if (imgAttr) t.img = imgAttr;
       add.setAttribute('data-add', JSON.stringify(t));
     }
     /* (٢٦/١٢) لينك «شوف التفاصيل» بيحفظ الشريحة المختارة: الدوس على «ربع»
@@ -1719,13 +1851,41 @@ const offBadge = $('#pdp-offer');
     (flatRows || []).forEach(r => {
       if (r && r.s && r.vi !== undefined) (sizesBySlug[r.s] = sizesBySlug[r.s] || []).push(r);
     });
+    /* (٢٦/١٢ — إسلام ٤:٠٣م) لافتة الشريحة: اسم المقاس/النوع بس. بناخد لافتة
+       sizes-data لو موجودة وأقصر، وإلا الاسم من غير اسم العيلة. */
+    let __sdCache = null;
+    function __sd() {
+      if (__sdCache) return __sdCache;
+      __sdCache = {};
+      try {
+        const el = document.getElementById('sizes-data');
+        if (el) __sdCache = JSON.parse(el.textContent) || {};
+      } catch (e) {}
+      return __sdCache;
+    }
+    /* (٢٦/١٢) لافتة الشريحة لصنف واحد داخل عيلة (سلوفان جوه أكياس) — من غير ما
+       ندخّله sizes-data (ده كان بيخلط شرائح عيلة تانية على كارت الصنف). */
+    const CHIP_LABEL_FIX = { 'sachet-bags-clear': 'سلوفان' };
+    function shortLabel(r) {
+      let raw = (r.chip || r.vn || r.un || '');
+      if (CHIP_LABEL_FIX[r.s]) return CHIP_LABEL_FIX[r.s];
+      let fam = '';
+      try { fam = (window.__drazFamBySlug || {})[r.s] || ''; } catch (e) {}
+      if (fam && raw.indexOf(fam) === 0) raw = raw.slice(fam.length).replace(/^[\s\-—]+/, '');
+      let sdL = '';
+      try {
+        const g = __sd()[r.s] || [];
+        for (let q = 0; q < g.length; q++) { if (g[q].vi === r.vi && g[q].ui === r.ui && g[q].l) { sdL = g[q].l; break; } }
+      } catch (e) {}
+      return (sdL && sdL.length < raw.length) ? sdL : raw;
+    }
     const sizesOf = (it) => {
       if (Array.isArray(it.sizes) && it.sizes.length > 1) return it.sizes;
       if (window.__drazSizesForSlug) { const g = window.__drazSizesForSlug(it.s); if (g) return g; }
       const arr = sizesBySlug[it.s];
       if (!arr || arr.length < 2) return null;
       return arr.slice().sort((a, b) => (a.vi - b.vi) || (a.ui - b.ui))
-        .map(r => ({ vi: r.vi, ui: r.ui, vn: r.vn || '', un: r.un || '', p: r.p, l: (r.chip || r.vn || r.un || '') }));
+        .map(r => ({ vi: r.vi, ui: r.ui, vn: r.vn || '', un: r.un || '', p: r.p, l: shortLabel(r) }));
     };
     try { window.__drazSizesOf = sizesOf; } catch (e) {}
     /* اللي ظاهر فعلًا في HTML هو المرجع: بنشيل من العائلات أي صنف البناء مخفيه،
@@ -1978,6 +2138,8 @@ const offBadge = $('#pdp-offer');
       if (!already) {
         featured.innerHTML = featItems.map(it => cardMarkup(it, true)).join('');
         try { syncCardSteps(); } catch (e) {}
+        try { if (window.__drazSizesNote) window.__drazSizesNote(document); } catch (e) {}
+        try { if (window.__drazQtyStep) window.__drazQtyStep(document); } catch (e) {}
         baseCount = featItems.length;
       } else {
         baseCount = already;
@@ -1993,12 +2155,81 @@ const offBadge = $('#pdp-offer');
     /* (٢٦/١٢) إسلام: الرئيسية تعرض كل الكروت مرة واحدة، وبلوك الطباعة بعد آخر
        كارت فعليًا. والكارت كارت عائلة واحد — قبل كده كان صف لكل مقاس فيطلع
        كارت مكرر لنفس العائلة والعدّاد يقول ٦٤ وهو مش ٤٤. */
-    const seenSlug = new Set();
-    const pool = all.filter(it => {
-      if (!it || usedSlugs.has(it.s) || seenSlug.has(it.s)) return false;
-      seenSlug.add(it.s);
-      return true;
+    /* (٢٦/١٢ — إسلام) الصف الواحد لكل مقاس كان بيدي كارت مسطّح بدون شرائح
+       (الاسكوتش وعلب الوجبات). دلوقتي بنلم صفوف نفس الـslug في كارت عائلة واحد
+       وشرايحه جنب بعض، وكل شريحة بصورتها. */
+    /* (٢٦/١٢ — إسلام) التجميع بالعائلة مش بالـslug: «أكياس» + «سلوفان» كارت واحد،
+       و«أكياس قمامة رول» بره العائلة (كارت لوحده). اسم العائلة من sizes-data. */
+    const famBySlug = {};
+    try {
+      const foEl = document.getElementById('family-of');
+      if (foEl) Object.assign(famBySlug, JSON.parse(foEl.textContent) || {});
+    } catch (e) {}
+    try {
+      const sdEl = document.getElementById('sizes-data');
+      if (sdEl) {
+        const o = JSON.parse(sdEl.textContent) || {};
+        Object.keys(o).forEach(sl => {
+          const a = o[sl];
+          if (a && a[0] && a[0].fn) famBySlug[sl] = a[0].fn;
+        });
+      }
+    } catch (e) {}
+    try { window.__drazFamBySlug = famBySlug; } catch (e) {}
+    const famKey = (it) => famBySlug[it.s] || it.s;
+    const rowsBySlug = new Map();
+    all.forEach(it => {
+      if (!it || !it.s) return;
+      const k = famKey(it);
+      if (!rowsBySlug.has(k)) rowsBySlug.set(k, []);
+      rowsBySlug.get(k).push(it);
     });
+    const seenSlug = new Set();
+    const pool = all.map(it => {
+      const fk = famKey(it);
+      if (!it || usedSlugs.has(it.s) || seenSlug.has(fk)) return null;
+      seenSlug.add(fk);
+      const rows = rowsBySlug.get(fk) || [];
+      if (rows.length > 1) {
+        const sizes = rows.slice().sort((a, b) => (a.vi - b.vi) || (a.ui - b.ui)).map(r => ({
+          vi: r.vi, ui: r.ui, vn: r.vn || r.n || '', un: r.un || '', p: r.p,
+          l: (function () {
+            /* (٢٦/١٢ — إسلام ٤:٠٣م) لافتة الشريحة من sizes-data اللي البناء كتبها
+               (اسم المقاس/النوع بس، من غير اسم العيلة) — وأي صنف مش موجود هناك
+               بيرجع للاسم ناقص اسم العيلة. */
+            var raw = (r.chip || r.vn || r.n || '');
+            var fam = famBySlug[r.s] || '';
+            if (fam && raw.indexOf(fam) === 0) raw = raw.slice(fam.length).replace(/^[\s\-—]+/, '');
+            var sdLabel = '';
+            try {
+              var sd = sizeData()[r.s];
+              if (sd) {
+                for (var q = 0; q < sd.length; q++) {
+                  if (sd[q].vi === r.vi && sd[q].ui === r.ui && sd[q].l) { sdLabel = sd[q].l; break; }
+                }
+              }
+            } catch (e) {}
+            /* الأقصر بيكسب: لافتة sizes-data لو أقصر، وإلا الاسم من غير اسم العيلة */
+            return (sdLabel && sdLabel.length < raw.length) ? sdLabel : raw;
+          })(), img: r.i, s: r.s, fn: famBySlug[r.s] || ''
+        }));
+        /* لو اسم الشريحة مكرر (زي «عين» ×٣) بنستخدم اسم المقاس الكامل */
+        const labels = sizes.map(z => z.l);
+        if (new Set(labels).size < labels.length) {
+          sizes.forEach(z => { z.l = z.vn || z.l; });
+        }
+        /* عنوان الكارت = اسم العائلة (من families.json)، مش اسم أول مقاس */
+        const famName = (sizes[0] && sizes[0].fn) || '';
+        const fam = Object.assign({}, it, { v: rows.length, sizes: sizes });
+        /* (٢٦/١٢) سعر الكارت لازم يكون سعر الشريحة الأولى (الافتراضية) — بوابة
+           card variants مسكت ٦٠ حالة كارت بيعرض سعر مقاس تاني غير المختار. */
+        if (sizes.length) { fam.p = sizes[0].p; if (sizes[0].op != null) fam.op = sizes[0].op; }
+        if (famName) { fam.n = famName; fam.vn = famName; fam.dn = famName; }
+        delete fam.vi; delete fam.ui;
+        return fam;
+      }
+      return it;
+    }).filter(Boolean);
     if (!pool.length) { statusEl.innerHTML = 'دي كل الأصناف (<b>' + all.length + '</b> ' + itemsWord(all.length) + ')'; return; }
     const total = baseCount + pool.length;
     const BATCH = pool.length || 8;
