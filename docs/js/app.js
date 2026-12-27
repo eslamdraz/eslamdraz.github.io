@@ -302,7 +302,35 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   const pKey = (slug, vn, un) => String(slug || '') + '|' + String(vn || '') + '|' + String(un || '');
   const liveFor = (slug, vn, un) => (LIVE ? LIVE[pKey(slug, vn, un)] : null);
   const priceOfSlug = (slug, fallback) => (LIVE_SLUG && LIVE_SLUG[slug] != null ? LIVE_SLUG[slug] : fallback);
-  try { window.__drazLiveFor = liveFor; window.__drazMoney = money; } catch (e) {}
+  /* (٢٧/١٢) مطابقة مرنة لمفتاح السعر — عيب «كارت بلا سعر» على الحي:
+     الكارت بيحمل اسم العرض («أطباق مسطح ربع») والشيت بيحمل اسم المقاس («ربع»)،
+     أو الوحدة المعروضة اتغيّرت («كرتونة» → «بالة»)، فالمفتاح الكامل مايلاقيش
+     صاحبه والسعر يفضل فاضي (والسطر بيتشال). الترتيب:
+       ١. المفتاح الكامل (slug|اسم المقاس|الوحدة) — نفس قاعدة الشيت.
+       ٢. نفس الـslug + نفس اسم المقاس بأي وحدة (تغيّر اسم الوحدة للعرض).
+       ٣. لاحقة فريدة بنفس الـslug والوحدة (اسم العرض ينتهي باسم المقاس).
+     أي مطابقة لازم تكون وحيدة — لو فيه أكتر من مفتاح واحد مفيش سعر خالص،
+     عشان ما نعرضش رقم غلط. */
+  const liveResolve = (slug, vn, un) => {
+    if (!LIVE) return null;
+    const exact = liveFor(slug, vn, un);
+    if (exact) return exact;
+    const keys = Object.keys(LIVE);
+    const same = (k, i) => k.split('|')[i];
+    if (vn) {
+      const pair = keys.filter(k => same(k, 0) === slug && same(k, 1) === vn);
+      if (pair.length === 1) return LIVE[pair[0]];
+      const suf = keys.filter(k => {
+        const nm = same(k, 1) || '';
+        if (same(k, 0) !== slug || !nm || nm === vn) return false;
+        if (un && same(k, 2) !== un) return false;
+        return vn.length > nm.length && vn.slice(-nm.length) === nm;
+      });
+      if (suf.length === 1) return LIVE[suf[0]];
+    }
+    return null;
+  };
+  try { window.__drazLiveFor = liveFor; window.__drazLiveResolve = liveResolve; window.__drazMoney = money; } catch (e) {}
 
   /* ---------------- حالة السعر (٢٤/١٢) ----------------
      السعر الظاهر بييجي من آخر لقطة محفوظة وقت البناء، وحد الأمان ٤٥ دقيقة
@@ -1775,7 +1803,10 @@ const offBadge = $('#pdp-offer');
     const link = card.querySelector('a[href^="/p/"]');
     const slug = link ? link.getAttribute('href').split('/')[2] : '';
     let live = null;
-    try { live = window.__drazLiveFor ? window.__drazLiveFor(slug, vn, un) : null; } catch (err) { live = null; }
+    try {
+      live = window.__drazLiveResolve ? window.__drazLiveResolve(slug, vn, un)
+        : (window.__drazLiveFor ? window.__drazLiveFor(slug, vn, un) : null);
+    } catch (err) { live = null; }
     const eff = (live && Number(live.l || live.p)) ? Number(live.l || live.p) : p;
     const amt = card.querySelector('.amount');
     if (amt) {
@@ -2980,13 +3011,15 @@ const offBadge = $('#pdp-offer');
       if (!amt) return;
       /* شرائح المقاسات: كل شريحة بتاخد سعرها من نفس الخريطة الحية */
       Array.prototype.forEach.call(c.querySelectorAll('.size-chip'), ch => {
-        const hit3 = liveFor(slug, ch.getAttribute('data-vn') || '', ch.getAttribute('data-un') || '');
+        const hit3 = liveResolve(slug, ch.getAttribute('data-pvn') || ch.getAttribute('data-vn') || '', ch.getAttribute('data-un') || '');
         const own3 = hit3 && Number(hit3.l || hit3.p);
         if (own3) ch.setAttribute('data-p', own3);
       });
       /* الكارت المفرد (صنف/مقاس واحد) بياخد سعره هو من الخريطة، مش أقل سعر في العائلة */
       if (c.hasAttribute('data-flat')) {
-        const hit = liveFor(slug, c.getAttribute('data-vn') || '', c.getAttribute('data-un') || '');
+        /* (٢٧/١٢) data-pvn = اسم المقاس في الشيت، وdata-vn = اسم العرض. */
+        const hit = liveResolve(slug, c.getAttribute('data-pvn') || c.getAttribute('data-vn') || '',
+                                c.getAttribute('data-un') || '');
         const own = hit && Number(hit.l || hit.p);
         if (own) { amt.textContent = money(own); amt.setAttribute('data-price', own); }
         if (hit && hit.off) paintDisc(c, Number(hit.p), Number(hit.l), hit.pc);
@@ -3021,7 +3054,7 @@ const offBadge = $('#pdp-offer');
           } catch (e) {}
         }
         if (vn0) {
-          const hit0 = liveFor(slug, vn0, un0);
+          const hit0 = liveResolve(slug, vn0, un0);
           const own0 = hit0 && Number(hit0.l || hit0.p);
           if (own0) v = own0;
         }
@@ -3039,7 +3072,8 @@ const offBadge = $('#pdp-offer');
       /* شريحة مختارة: الكارت بيعرض سعر المقاس المختار مش أقل سعر في العائلة */
       const selChip = c.querySelector('.size-chip.is-on');
       if (selChip) {
-        const hit2 = liveFor(slug, selChip.getAttribute('data-vn') || '', selChip.getAttribute('data-un') || '');
+        const hit2 = liveResolve(slug, selChip.getAttribute('data-pvn') || selChip.getAttribute('data-vn') || '',
+                                 selChip.getAttribute('data-un') || '');
         const own2 = hit2 && Number(hit2.l || hit2.p);
         if (own2) v = own2;
       }
