@@ -1001,48 +1001,53 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   }
   if (typeof window !== 'undefined') window.addEventListener('resize', () => fitPills());
 
+  /* (٢٧/١٢ — إسلام «عدّاد واحد») الكارت بقى ليه عدّاد واحد بس: .qty-step اللي
+     بيتعمل في addQtyStep. اتشال خالص حقن .card-step ومنطق التبديل بـ hidden،
+     فمفيش أي مسار تاني بيكتب «الكمية» في الكارت. الدالة دي بتعيد الرسم بس
+     (idempotent) — تقدر تتنادى أي عدد مرات. */
+  function cardKeyOf(btn) {
+    let it; try { it = JSON.parse(btn.getAttribute('data-add')); } catch (e) { return null; }
+    return it ? (it.s + '|' + (it.v || 0) + '|' + (it.u || 0)) : null;
+  }
   function syncCardSteps() {
     $$('[data-add]').forEach(btn => {
-      let it; try { it = JSON.parse(btn.getAttribute('data-add')); } catch (e) { return; }
-      const k = it.s + '|' + (it.v || 0) + '|' + (it.u || 0);
+      const k = cardKeyOf(btn); if (!k) return;
       const found = cart.find(x => keyOf(x) === k);
-      const wrap = btn.parentNode;
-      // (٢٧/١٢ — إسلام «مكررة») العدّاد كان بيتعمل من جديد كل مرة لأن البحث
-      // عنه كان محصور في btn.parentNode من غير مفتاح. البحث بقى على مستوى
-      // الكارت بالمفتاح data-k، وأي عدّاد زيادة بيتشال، وفي الآخر لازم يبقى
-      // عدّاد واحد بس في الكارت.
-      const card = btn.closest('.card') || wrap;
-      // (٢٧/١٢ — إسلام «عدّاد واحد») اختيار الكمية قبل الإضافة (.qty-step)
-      // وعدّاد السلة (.card-step) مينفعش يظهروا مع بعض: واحد بس في أي لحظة.
-      const pre = card.querySelector('.qty-step');
-      const all = [].slice.call(card.querySelectorAll('.card-step'));
-      const same = all.filter(s => s.getAttribute('data-k') === k);
-      let step = same[0] || null;
-      same.slice(1).forEach(s => s.remove());
-      // عدّادات قديمة من غير مفتاح في نفس الأب: تتشال لو فيه عدّاد بالمفتاح
-      all.filter(s => !s.getAttribute('data-k') && s.parentNode === wrap)
-         .forEach(s => { if (step) s.remove(); else step = s; });
-      if (!found) {
-        if (step) step.remove();
-        btn.hidden = false;
-        if (pre) pre.hidden = false;
-        return;
-      }
-      btn.hidden = true;
-      if (pre) pre.hidden = true;
-      if (!step) {
-        step = document.createElement('div');
-        step.className = 'card-step';
+      const card = btn.closest('.card') || btn.parentNode;
+      /* أي عدّاد سلة قديم من النسخة اللي قبل التعديل بيتشال */
+      [].slice.call(card.querySelectorAll('.card-step')).forEach(s => s.remove());
+      const step = card.querySelector('.qty-step');
+      const qty = found ? found.q : (parseInt((step && step.querySelector('.qs-val') && step.querySelector('.qs-val').value) || '1', 10) || 1);
+      if (step) {
         step.setAttribute('data-k', k);
-        step.innerHTML = '<button type="button" class="cs-btn" data-cstep="1" aria-label="زود الكمية">+</button>' +
-          '<span class="cs-q" aria-live="polite">1</span>' +
-          '<button type="button" class="cs-btn" data-cstep="-1" aria-label="قلل الكمية">−</button>';
-        wrap.appendChild(step);
+        step.setAttribute('data-incart', found ? '1' : '0');
+        const out = step.querySelector('.qs-val');
+        if (out && out.tagName === 'INPUT') out.value = String(qty);
+        const minus = step.querySelector('.qs-minus');
+        if (minus) {
+          const del = found && qty <= 1;
+          minus.textContent = del ? '🗑' : '−';
+          minus.setAttribute('aria-label', del ? 'إزالة من السلة' : 'كمية أقل');
+        }
       }
-      step.querySelector('.cs-q').textContent = found.q;
-      // تأكيد أخير: عدّاد واحد بس في الكارت
-      const extra = [].slice.call(card.querySelectorAll('.card-step')).filter(s => s !== step);
-      if (extra.length) extra.forEach(s => s.remove());
+      const lbl = btn.querySelector('span');
+      if (lbl) lbl.textContent = found ? 'في السلة' : 'أضف';
+      btn.setAttribute('data-incart', found ? '1' : '0');
+      card.setAttribute('data-incart', found ? '1' : '0');
+      /* سطر الإجمالي: «6 رول = 1,110 جنيه» — بيظهر بس لما الكمية في السلة أكبر من ١ */
+      let tot = card.querySelector('.dc-total');
+      const price = Number(card.querySelector('.amount') && card.querySelector('.amount').getAttribute('data-price')) || 0;
+      const unitTxt = (btn.dataset.add && (JSON.parse(btn.dataset.add).un || '')) || '';
+      if (found && found.q > 1 && price > 0) {
+        if (!tot) {
+          tot = document.createElement('p');
+          tot.className = 'dc-total';
+          const host = card.querySelector('.card-price');
+          if (host && host.parentNode) host.parentNode.insertBefore(tot, host.nextSibling);
+        }
+        tot.hidden = false;
+        tot.textContent = found.q + ' ' + unitTxt + ' = ' + (found.q * price).toLocaleString('en-US') + ' جنيه';
+      } else if (tot) { tot.hidden = true; tot.textContent = ''; }
     });
   }
 
@@ -1192,6 +1197,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       ev.preventDefault();
       try {
         const it = JSON.parse(addBtn.dataset.add);
+        /* (٢٧/١٢) الصنف اللي في السلة: الزرار بقى «في السلة» وبيفتح السلة
+           بدل ما يضيف تاني — نفس العقد اللي في السبيكة. */
+        const kNow = it.s + '|' + (it.v || 0) + '|' + (it.u || 0);
+        if (cart.find(x => keyOf(x) === kNow)) { openCart(); return; }
         /* (٢٤/١٢) السعر اللي بيدخل السلة بيتقرا من /api/prices وقت الإضافة،
            مش من data-add. السبب: data-add رقم مولّد وقت البناء، ولو السعر
            اتغيّر في الشيت بعد البناء، العميل كان بيضيف للسلة بسعر قديم
@@ -1769,13 +1778,24 @@ const offBadge = $('#pdp-offer');
     var box = q.closest('.qty-step');
     var out = box ? box.querySelector('.qs-val') : null;
     if (!out) return;
+    var d = q.classList.contains('qs-plus') ? 1 : -1;
+    /* (٢٧/١٢) لو الصنف في السلة، العدّاد بيكتب على السلة على طول —
+       مفيش عدّاد تاني ولا صف تاني بيظهر بعد الإضافة. */
+    var k = box.getAttribute('data-k');
+    if (k && cart.find(function (x) { return keyOf(x) === k; })) {
+      var line = cart.find(function (x) { return keyOf(x) === k; });
+      if (d < 0 && line.q <= 1) { removeItem(k); if (out.tagName === 'INPUT') out.value = '1'; syncCardSteps(); return; }
+      setQty(k, line.q + d);
+      syncCardSteps();
+      return;
+    }
     var v = parseInt(out.value || out.textContent, 10) || 1;
-    v += q.classList.contains('qs-plus') ? 1 : -1;
+    v += d;
     v = Math.min(99, Math.max(1, v));
     /* العنصر دايمًا input رقمي — مفيش كتابة نصية عامة */
     if (out.tagName === 'INPUT') out.value = String(v);
     var minus = box.querySelector('.qs-minus');
-    if (minus) { minus.textContent = v <= 1 ? '🗑' : '−'; minus.setAttribute('aria-label', v <= 1 ? 'إزالة' : 'كمية أقل'); }
+    if (minus) { minus.textContent = '−'; minus.setAttribute('aria-label', 'كمية أقل'); }
   });
   document.addEventListener('change', function (e) {
     var el = e.target;

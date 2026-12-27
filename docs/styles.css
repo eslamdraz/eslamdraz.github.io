@@ -1792,3 +1792,93 @@ section:has(#grid){padding-bottom:4px}
   scroll-snap-type:none !important;justify-content:flex-start;gap:6px;
   -webkit-mask-image:none !important;mask-image:none !important;padding:2px 0}
 .card .card-sizes .size-chip{flex:0 0 auto;white-space:nowrap;scroll-snap-align:none}
+
+/* ===== (٢٧/١٢) أناتومي كارت المنتج المعتمد — على نفس ماركب الكارت الموجود =====
+   القيم من السبيكة المعتمدة: كارت ٤٨٠ كحد أقصى، صورة ١٩٦، عنوان ٢١، سعر ٣٠،
+   صف شراء ٤٨ فيه العدّاد الوحيد والزرار الأساسي، وتحتهم «التفاصيل» لينك نصّي
+   و«اطلب على واتساب» بيل أوتلاين. مفيش تلات أزرار سودة تحت بعض. */
+.card{max-width:480px;margin:0 auto;padding:12px;background:#fff;border:1px solid #E6DFD0;
+  border-radius:20px;box-shadow:0 6px 18px rgba(24,32,64,.06);box-sizing:border-box;
+  display:flex;flex-direction:column;gap:0}
+.card .card-media{height:196px !important;aspect-ratio:auto !important;border-radius:16px;
+  background:#FAF8F4;border:1px solid #F0E9DC;overflow:hidden;display:block;margin:0}
+.card .card-media img,.card .card-media picture img{width:100%;height:100%;object-fit:contain;
+  padding:6px;box-sizing:border-box;border-radius:0}
+.card .card-body{padding:12px 4px 2px;display:flex;flex-direction:column;gap:0}
+.card .card-cat{align-self:flex-start;display:inline-block;padding:3px 9px;border-radius:8px;
+  background:#F4F1E9;color:#4A5165;font-size:11px;font-weight:700;line-height:1.6;letter-spacing:.02em}
+.card .card-title{margin:6px 0 0;font-size:21px;font-weight:700;line-height:1.35;color:#182040}
+.card .card-title a{color:inherit;text-decoration:none}
+.card .card-price{margin:8px 0 0;display:flex;align-items:baseline;gap:6px}
+.card .card-price .amount{font-size:30px;font-weight:700;color:#182040;font-variant-numeric:tabular-nums;line-height:1.1}
+.card .card-price .cur{font-size:14px;font-weight:600;color:#6C7385}
+.card .dc-total{margin:4px 0 0;font-size:12.5px;color:#6C7385}
+/* «الوحدة: …» اتشالت من الكارت — الوحدة موجودة في السعر */
+.card .card-qty{display:none !important}
+/* الشرائط: ٩٦×٤٢ بحد ١.٥، مختارة نيفي كاملة */
+.card .card-sizes{justify-content:center;margin-top:12px}
+.card .card-sizes .size-chip{min-width:96px;height:42px;padding:0 14px;border-radius:12px;
+  border:1.5px solid #E6DFD0;background:#fff;color:#2A3145;font-size:13.5px;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;box-sizing:border-box}
+.card .card-sizes .size-chip.is-on,.card .card-sizes .size-chip[aria-pressed="true"]{
+  background:#182040;border-color:#182040;color:#fff}
+/* صف الشراء: عدّاد ٤٨ + زرار أساسي ٤٨، وبعدهم فوتر */
+.card .card-actions{display:flex;flex-wrap:wrap;column-gap:0;row-gap:10px;align-items:stretch;margin-top:12px}
+.card .buy-box{display:contents !important}   /* العدّاد والزرار يبقوا أبناء مباشرين للصف */
+/* (٢٧/١٢) صف الشراء بـgrid بدل flex: مكان العدّاد والزرار الأساسي والفوتر
+   ثابت ومش بيعتمد على التفاف flex. عمودين: العدّاد قدّه، والزرار الباقي. */
+/* (٢٧/١٢) الكارت بيحتوي فوتره: القص على الصورة بس مش على الكارت */
+.card{overflow:visible !important}
+.card .card-media{overflow:hidden !important}
+/* الترتيب زي الموك المعتمد: «أضف للسلة» على اليمين والعداد على شماله */
+.card .card-actions{display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;
+  gap:10px !important;align-items:start !important}
+.card .card-actions .btn-add{grid-column:1 !important;grid-row:1 !important;width:100% !important;
+  margin:0 !important;height:48px !important;max-height:48px !important;min-height:48px !important}
+.card .card-actions .qty-step{grid-column:2 !important;grid-row:1 !important}
+.card .card-actions .btn-primary{grid-column:1 !important;grid-row:2 !important;margin:0 !important}
+.card .card-actions .btn-wa-card{margin:0 !important;grid-column:2 !important;grid-row:2 !important;
+  justify-self:end !important;align-self:center !important;margin:0 !important;width:auto !important}
+/* (٢٧/١٢) العرض: العدّاد بياخد قدّه (≈١٣٢) والزرار الأساسي بياكل الباقي،
+   وبيل واتساب قدّه — القواعد القديمة كانت بتفرض width:100% على التلاتة. */
+.card .card-actions .qty-step{flex:0 0 auto !important;width:auto !important;max-width:150px !important}
+.card .card-actions .btn-wa-card{width:auto !important;max-width:60% !important}
+.card .card-actions .btn-add{flex:1 1 0% !important;min-width:0 !important;width:auto !important;margin-top:0 !important;
+  height:48px !important;max-height:48px !important;min-height:48px !important;align-self:flex-start !important}
+.card .card-actions .btn-primary{flex:1 1 55% !important;height:42px !important;max-height:42px !important;
+  min-height:42px !important;padding:0 4px !important;margin-top:10px !important;align-self:flex-start !important}
+.card .card-actions .btn-wa-card{flex:0 0 auto !important;margin-inline-start:auto !important;
+  height:38px !important;max-height:38px !important;align-self:flex-end !important}
+.card .qty-step{order:1;flex:0 0 auto;display:inline-flex;align-items:center;height:48px;
+  border:1.5px solid #DED7C7;border-radius:14px;background:#fff;overflow:hidden;box-sizing:border-box}
+.card .qty-step .qs-btn{width:44px;height:48px;border:0;background:transparent;color:#182040;
+  font-size:18px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.card .qty-step .qs-val{width:44px;height:48px;border:0;background:transparent;text-align:center;
+  font-size:17px;font-weight:700;color:#182040;font-variant-numeric:tabular-nums;
+  -moz-appearance:textfield;appearance:textfield}
+.card .qty-step .qs-val::-webkit-outer-spin-button,.card .qty-step .qs-val::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.card .btn-add{order:2;flex:1 1 auto;height:48px;border:0;border-radius:14px;background:#182040;
+  color:#fff;font-size:15px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  cursor:pointer;box-shadow:none}
+.card .btn-add[data-incart="1"]{background:#EEF1F7;color:#182040}
+.card .btn-add[data-incart="1"] svg{display:none}
+/* الفوتر: التفاصيل لينك نصّي، واتساب بيل أوتلاين — مش أزرار سودة */
+.card .btn-primary{order:3;flex:1 1 auto;min-height:42px;display:inline-flex;align-items:center;
+  justify-content:flex-start;padding:0 4px;background:transparent !important;color:#3A4055 !important;
+  border:0 !important;border-top:1px solid #F2EDE3 !important;border-radius:0 !important;
+  box-shadow:none !important;font-size:13px;font-weight:600;text-decoration:none;margin-top:10px}
+.card .btn-primary::after{content:'›';margin-inline-start:6px;font-size:14px;opacity:.7}
+.card .btn-wa-card{order:4;flex:0 0 auto;height:38px;display:inline-flex;align-items:center;gap:6px;
+  padding:0 12px;background:#fff !important;color:#3A4055 !important;border:1px solid #E6DFD0 !important;
+  border-radius:999px !important;font-size:12.5px;font-weight:600;text-decoration:none;
+  box-shadow:none !important;margin-top:10px;align-self:flex-end}
+.card .btn-wa-card svg{width:14px;height:14px}
+/* الشبكة: كارت واحد في الصف تحت ٥٦٠px — ١٧٣px مستحيل يشيل الكارت ده */
+.product-grid{padding-bottom:72px}
+
+/* ===== (٢٧/١٢) تصحيح أخير: بيل واتساب جوه الكارت =====
+   القاعدة القديمة كانت بتحط margin-inline-start:auto على البيل، وفي RTL ده
+   بيدفعه لبره حد الكارت فيتقطع من الشمال. البيل بيقعد في عموده بتاعه. */
+.card .card-actions .btn-wa-card{margin:0 !important;justify-self:end !important;
+  align-self:center !important;max-width:100% !important;box-sizing:border-box !important}
+.card .card-actions{overflow:visible !important}
