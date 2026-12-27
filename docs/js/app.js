@@ -382,9 +382,21 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
      الأحداث يفضلوا شغالين. قبل كده hidePriceUI كانت بتستبدل نهائيًا، والبصمة
      المطبوعة على الصفحة بتقدم بعد ٤٥ دقيقة من النشرة — فكل صفحات الأصناف كانت
      تفقد «أضف» لحد النشرة الجاية. */
+  /* (٢٧/١٢ ١١:٠٥م) مفتاح الحالة في CSS: الأسعار مخفية افتراضيًا في الستايل،
+     والكشف بيحصل بس لما نتأكد. أي مسار بيثبت إن الأسعار سليمة لازم ينادي
+     setPricesOk(true)، وأي مسار بيشكّ فيها لازم ينادي setPricesOk(false). */
+  function setPricesOk(on) {
+    try {
+      const h = document.documentElement;
+      if (on) h.classList.add('prices-ok'); else h.classList.remove('prices-ok');
+    } catch (e) {}
+  }
+  try { window.__drazSetPricesOk = setPricesOk; } catch (e) {}
   const WA_SWAPS = [];
   let WA_SEND_TEXT = null;
   function restorePriceUI() {
+    setPricesOk(true);
+    restoreHiddenEls();
     while (WA_SWAPS.length) {
       const s = WA_SWAPS.pop();
       try {
@@ -398,8 +410,28 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     }
   }
   try { window.__drazRestorePriceUI = restorePriceUI; } catch (e) {}
+  /* (٢٧/١٢ ١٠:٥٨م — ملاحظات إسلام على الحالة المخفية) عناصر مالهاش معنى من غير
+     سعر وكانت بتفضل ظاهرة: عدّاد الكمية (+ ١ −) بيعدّ إيه والسعر مخفي؟ وشارة
+     الخصم بلا سعر. وبنخفي زرار «أضف» بتاع الشريط السفلي بدل ما نبدّله — عشان
+     يبقى فيه زرار واتساب واحد على الصفحة، و«شوف التفاصيل» يبان. */
+  const HIDDEN_ELS = [];
+  const hideEl = (el) => {
+    if (!el || el.dataset.hidForPrice === '1') return;
+    HIDDEN_ELS.push({ el, prev: el.style.display });
+    el.dataset.hidForPrice = '1';
+    el.style.display = 'none';
+  };
+  function restoreHiddenEls() {
+    while (HIDDEN_ELS.length) {
+      const h = HIDDEN_ELS.pop();
+      try { h.el.style.display = h.prev || ''; delete h.el.dataset.hidForPrice; } catch (e) {}
+    }
+  }
   function hidePriceUI() {
+    setPricesOk(false);
     blankPrices();
+    document.querySelectorAll('.qty-row, .card-qty, .qty-step, .qs-val, .qty').forEach(hideEl);
+    document.querySelectorAll('.badge-disc, [data-disc-badge], .disc-badge').forEach(hideEl);
     const wa = 'https://wa.me/201044880824';
     const asWa = (b) => {
       const a = document.createElement('a');
@@ -3133,7 +3165,7 @@ const offBadge = $('#pdp-offer');
   (function () {
     const age = stampAgeMin();
     if (age == null || age > PRICE_MAX_AGE_MIN) blankPrices();
-    else { PRICE_VERIFIED = true; try { window.__drazPriceVerified = true; window.__drazPriceAgeMin = Math.round(age); } catch (e) {} }
+    else { PRICE_VERIFIED = true; setPricesOk(true); try { window.__drazPriceVerified = true; window.__drazPriceAgeMin = Math.round(age); } catch (e) {} }
   })();
   fetch('/api/prices').then(r => r.ok ? r.json() : null).then(d => {
     if (!d || !d.ok || !d.items) { priceUnavailable(); markPriceVerified(null); return; }

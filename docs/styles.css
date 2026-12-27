@@ -1889,3 +1889,55 @@ section:has(#grid){padding-bottom:4px}
 .subnav .breadcrumb{flex-wrap:wrap !important;overflow:visible !important;row-gap:2px}
 .subnav .breadcrumb [aria-current]{white-space:normal !important;overflow:visible !important;
   text-overflow:clip !important;min-width:0}
+
+/* ===== (٢٧/١٢ ١١:٠٥م — عيب «الوميض» اللي إسلام شافه) =====
+   السعر كان مطبوع في HTML الصفحة، والإخفاء كان بيحصل بالـJS بعد رد /api/prices —
+   فالزائر يشوف السعر لحظة قبل ما يختفي، وساعات يفضل ظاهر لو الرد اتأخر.
+   الحل: الحالة الافتراضية في CSS مخفية، والكشف بيحصل بس لما app.js يتأكد من
+   الأسعار ويضيف prices-ok على <html>. visibility (مش display) عشان مفيش قفزة
+   في التخطيط. والعدّاد (+ ١ −) وشارة الخصم بيتخفوا معاه لأنهما مالهمش معنى
+   من غير سعر. صفحة السلة وصفحة الطلب مفيهمش أي من التحديدات دي (اتقاس). */
+html[lang="ar-EG"]:not(.prices-ok) .price-now,
+html[lang="ar-EG"]:not(.prices-ok) .price-sub,
+html[lang="ar-EG"]:not(.prices-ok) .price-unit,
+html[lang="ar-EG"]:not(.prices-ok) .price-cur,
+html[lang="ar-EG"]:not(.prices-ok) #pdp-price,
+html[lang="ar-EG"]:not(.prices-ok) #bar-price,
+html[lang="ar-EG"]:not(.prices-ok) .card-price,
+html[lang="ar-EG"]:not(.prices-ok) .amount,
+html[lang="ar-EG"]:not(.prices-ok) .qty-row,
+html[lang="ar-EG"]:not(.prices-ok) .card-qty,
+html[lang="ar-EG"]:not(.prices-ok) .qty-step,
+html[lang="ar-EG"]:not(.prices-ok) .qs-val,
+html[lang="ar-EG"]:not(.prices-ok) .qty,
+html[lang="ar-EG"]:not(.prices-ok) .badge-disc,
+html[lang="ar-EG"]:not(.prices-ok) [data-disc-badge],
+html[lang="ar-EG"]:not(.prices-ok) .disc-badge {
+  /* (٢٧/١٢ ١١:١١م — ملاحظة الأب: visibility سابت خرم مكان السعر)
+     السعر لازم يخرج من التخطيط كمان مش من الرسم بس، ومن غير display:none
+     عشان جوجل يفضل يقراه: تقنية sr-only — ١px مقصوص، والنص في الـDOM. */
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+
+/* ===== (٢٧/١٢ ١١:١٥م — «الإطار الخارجي مش مكتمل» من إسلام) =====
+   السبب المقيس: شبكة المنتجات justify-items:center، فالكارت بياخد عرض محتواه
+   بدل عرض عموده. في نفس العمود (٣٥٨px) طلعت ٤ عروض: ٣٣٣٫٤ (٢٦ كارت) ·
+   ٣٥٨ (١٥) · ٣٣٤ (٤) · ٣٥٢٫٨ (١) — فالإطار بيبان أضيق/مزحلق عن اللي جنبه.
+   الحل: كل كارت يملا عموده. */
+.product-grid > .card { width: 100% !important; justify-self: stretch !important; }
+
+/* ===== (٢٧/١٢ ١١:٢٤م — عيب #٦) صندوق الإدخال أوسع من عموده فبيخرج بره الشاشة
+   من الشمال: /print/ العرض ٣٤٧ والحاوية ٣٢٨ (يسار −٣) · /track/ العرض ٣٤٩ (يسار −٥)
+   على ٣٦٠. السبب flex-basis ٢٨٠px + الحشو. الحل: العرض ١٠٠٪ بحشو جوّه الحدود. */
+.print-search input,
+.track-row input,
+.track-pane input,
+.track-form input { width: 100% !important; max-width: 100% !important; min-width: 0 !important; flex: 1 1 auto !important; box-sizing: border-box !important; }
