@@ -1007,13 +1007,29 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       const k = it.s + '|' + (it.v || 0) + '|' + (it.u || 0);
       const found = cart.find(x => keyOf(x) === k);
       const wrap = btn.parentNode;
-      let step = wrap.querySelector('.card-step');
+      // (٢٧/١٢ — إسلام «مكررة») العدّاد كان بيتعمل من جديد كل مرة لأن البحث
+      // عنه كان محصور في btn.parentNode من غير مفتاح. البحث بقى على مستوى
+      // الكارت بالمفتاح data-k، وأي عدّاد زيادة بيتشال، وفي الآخر لازم يبقى
+      // عدّاد واحد بس في الكارت.
+      const card = btn.closest('.card') || wrap;
+      // (٢٧/١٢ — إسلام «عدّاد واحد») اختيار الكمية قبل الإضافة (.qty-step)
+      // وعدّاد السلة (.card-step) مينفعش يظهروا مع بعض: واحد بس في أي لحظة.
+      const pre = card.querySelector('.qty-step');
+      const all = [].slice.call(card.querySelectorAll('.card-step'));
+      const same = all.filter(s => s.getAttribute('data-k') === k);
+      let step = same[0] || null;
+      same.slice(1).forEach(s => s.remove());
+      // عدّادات قديمة من غير مفتاح في نفس الأب: تتشال لو فيه عدّاد بالمفتاح
+      all.filter(s => !s.getAttribute('data-k') && s.parentNode === wrap)
+         .forEach(s => { if (step) s.remove(); else step = s; });
       if (!found) {
         if (step) step.remove();
         btn.hidden = false;
+        if (pre) pre.hidden = false;
         return;
       }
       btn.hidden = true;
+      if (pre) pre.hidden = true;
       if (!step) {
         step = document.createElement('div');
         step.className = 'card-step';
@@ -1024,6 +1040,9 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         wrap.appendChild(step);
       }
       step.querySelector('.cs-q').textContent = found.q;
+      // تأكيد أخير: عدّاد واحد بس في الكارت
+      const extra = [].slice.call(card.querySelectorAll('.card-step')).filter(s => s !== step);
+      if (extra.length) extra.forEach(s => s.remove());
     });
   }
 

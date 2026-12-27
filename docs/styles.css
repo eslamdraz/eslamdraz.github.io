@@ -1725,6 +1725,10 @@ section:has(#grid){padding-bottom:4px}
    الشريحة الجاية خالص على كارت ١٨٩px — «يوجد ٣ أصناف» وشريحتين بس باينين */
 /* (٢٦/١٢ — إسلام ٤:١٧م) مفيش تلاشي خالص: التلاشي كان بيبهّت حروف شريحة كاملة.
    القطع الحاد عند حرف الكارت للشريحة اللي بعدها هو علامة «فيه كمان» — زي أمازون. */
+/* (٢٧/١٢ — إسلام) الشريحة الناقصة تبهت بدل ما تتقطع: تلاشي على الطرفين.
+   متساوي على الجهتين عشان ما يفرقش بين RTL وLTR. */
+/* (٢٧/١٢) الـmask اتشال: كان بيعمل تلاشي على الشريحة المختارة نفسها لما تكون
+   على الطرف. التلاشي بقى من .sizes-wrap::after على جهة السحب بس. */
 .card-sizes{-webkit-mask-image:none;mask-image:none}
   scroll-padding-inline:20px}
 .card-sizes .size-chip{scroll-margin-inline:6px}
@@ -1741,7 +1745,7 @@ section:has(#grid){padding-bottom:4px}
 /* (٢٦/١٢ — إسلام) غلاف شرائح المقاسات: تلاشي فوق الطرفين يغطي الحروف المقطوعة */
 .sizes-wrap{position:relative}
 .sizes-wrap::after{content:'';position:absolute;top:0;bottom:0;width:44px;pointer-events:none;z-index:2;
-  inset-inline-end:0;background:linear-gradient(to left,#FAF8F4 0,rgba(250,248,244,.96) 18px,rgba(250,248,244,0) 44px)}
+  inset-inline-end:0;background:linear-gradient(to left,#FAF8F4 0,rgba(250,248,244,.98) 10px,rgba(250,248,244,0) 30px)}
 
 /* (٢٦/١٢ — إسلام) عدّاد الأصناف فوق الكارت شمال بلون ذهبي */
 .card{position:relative}
@@ -1766,3 +1770,25 @@ section:has(#grid){padding-bottom:4px}
    الكارت. القواعد الأصلية فوق (1687 · 1694 · 1699) هي اللي شغالة:
    flex-wrap:nowrap + overflow-x:auto + scroll-snap. */
 .card-sizes{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;align-items:center}
+
+/* ===== (٢٧/١٢) تصميم كارت المنتج المعتمد — الخطوة الأولى من السبيكة =====
+   الشبكة: كارت واحد في الصف تحت ٥٦٠px (الكارت ١٧٣px مستحيل يشيل اسم وسعر
+   وخمس شرائح كاملة وعدّاد ٤٨px). والحشوة السفلية عشان شريط السلة العائم
+   ما يغطيش الزرار الأساسي. */
+.product-grid,.cards-grid,.grid{grid-template-columns:1fr !important;gap:14px}
+@media(min-width:561px){.product-grid,.cards-grid,.grid{grid-template-columns:repeat(2,1fr) !important}}
+@media(min-width:901px){.product-grid,.cards-grid,.grid{grid-template-columns:repeat(3,1fr) !important}}
+.product-grid,.cards-grid{padding-bottom:72px}
+/* الشارة «يوجد N مقاسات» فوق الصورة اتشالت: الشرائح بقت ظاهرة كاملة تحتها */
+.card .sizes-badge{display:none !important}
+
+/* ===== (٢٧/١٢) الشرايط بتلف بدل ما تتقص — مفيش كونتينر سكرول ومفيش ماسك =====
+   السبب الجذري: ٣٦٦px شرائط جوه صندوق ١٤٣px. أي حاجة على الطرف بتتقص في نص
+   الحرف. الحل: صف بيلف (flex-wrap) من غير overflow أصلاً، فالطرف مبقاش موجود. */
+.card .sizes-wrap{overflow:visible !important}
+.card .sizes-wrap::after{display:none !important;content:none !important}
+.card .card-sizes{flex-wrap:wrap !important;overflow:visible !important;overflow-x:visible !important;
+  height:auto !important;max-height:none !important;white-space:normal !important;
+  scroll-snap-type:none !important;justify-content:flex-start;gap:6px;
+  -webkit-mask-image:none !important;mask-image:none !important;padding:2px 0}
+.card .card-sizes .size-chip{flex:0 0 auto;white-space:nowrap;scroll-snap-align:none}
