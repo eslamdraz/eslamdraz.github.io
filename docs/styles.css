@@ -1882,3 +1882,10 @@ section:has(#grid){padding-bottom:4px}
 .card .card-actions .btn-wa-card{margin:0 !important;justify-self:end !important;
   align-self:center !important;max-width:100% !important;box-sizing:border-box !important}
 .card .card-actions{overflow:visible !important}
+
+/* ===== (٢٧/١٢) الـbreadcrumb على ٣٦٠: «الأكواب ومست...» — نقط بدل نص =====
+   السبب: .subnav .breadcrumb كان flex-wrap:nowrap و[aria-current] بـellipsis.
+   الحل: العنصر الحالي بيلفّ سطرين كاملين، ومفيش قص ولا سكرول أفقي. */
+.subnav .breadcrumb{flex-wrap:wrap !important;overflow:visible !important;row-gap:2px}
+.subnav .breadcrumb [aria-current]{white-space:normal !important;overflow:visible !important;
+  text-overflow:clip !important;min-width:0}

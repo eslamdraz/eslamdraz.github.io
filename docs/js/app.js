@@ -1900,6 +1900,10 @@ const offBadge = $('#pdp-offer');
       const h = String(a.getAttribute('href') || '').split('?')[0];
       if (h) a.setAttribute('href', h + vq);
     });
+    /* (٢٧/١٢) إعادة الرسم بعد تغيير المقاس: الزرار والعدّاد بيتبعوا المفتاح
+       الجديد (slug|variant|unit). من غير السطر ده الكارت كان يفضل يقول
+       «في السلة» وهو على مقاس تاني مش في السلة أصلاً. */
+    try { syncCardSteps(); } catch (err) {}
   });
 
   /* ---------------- shop page ---------------- */
