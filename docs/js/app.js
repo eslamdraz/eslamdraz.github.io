@@ -262,6 +262,14 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       .catch(() => ({ status: 0, body: { ok: false, error: 'مفيش اتصال بالإنترنت — ابعت الطلب على واتساب.' } }))
       .then(res => { clearTimeout(timer); return res; });
   }
+  try {
+    const _of = document.getElementById('order-form');
+    if (_of && !_of.__noSubmitBound) {
+      _of.__noSubmitBound = true;
+      _of.addEventListener('submit', (e) => { e.preventDefault(); });
+    }
+  } catch (e) {}
+
   async function submitOrder(meta, lines, ts, onRetry) {
     const items = lines.map(l => ({ s: l.s, v: l.v, u: l.u, q: l.q }));
     const payload = {
