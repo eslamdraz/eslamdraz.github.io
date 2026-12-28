@@ -1897,22 +1897,22 @@ section:has(#grid){padding-bottom:4px}
    الأسعار ويضيف prices-ok على <html>. visibility (مش display) عشان مفيش قفزة
    في التخطيط. والعدّاد (+ ١ −) وشارة الخصم بيتخفوا معاه لأنهما مالهمش معنى
    من غير سعر. صفحة السلة وصفحة الطلب مفيهمش أي من التحديدات دي (اتقاس). */
-html[lang="ar-EG"]:not(.prices-ok) .price-now,
-html[lang="ar-EG"]:not(.prices-ok) .price-sub,
-html[lang="ar-EG"]:not(.prices-ok) .price-unit,
-html[lang="ar-EG"]:not(.prices-ok) .price-cur,
-html[lang="ar-EG"]:not(.prices-ok) #pdp-price,
-html[lang="ar-EG"]:not(.prices-ok) #bar-price,
-html[lang="ar-EG"]:not(.prices-ok) .card-price,
-html[lang="ar-EG"]:not(.prices-ok) .amount,
-html[lang="ar-EG"]:not(.prices-ok) .qty-row,
-html[lang="ar-EG"]:not(.prices-ok) .card-qty,
-html[lang="ar-EG"]:not(.prices-ok) .qty-step,
-html[lang="ar-EG"]:not(.prices-ok) .qs-val,
-html[lang="ar-EG"]:not(.prices-ok) .qty,
-html[lang="ar-EG"]:not(.prices-ok) .badge-disc,
-html[lang="ar-EG"]:not(.prices-ok) [data-disc-badge],
-html[lang="ar-EG"]:not(.prices-ok) .disc-badge {
+html:not(.prices-ok) .price-now,
+html:not(.prices-ok) .price-sub,
+html:not(.prices-ok) .price-unit,
+html:not(.prices-ok) .price-cur,
+html:not(.prices-ok) #pdp-price,
+html:not(.prices-ok) #bar-price,
+html:not(.prices-ok) .card-price,
+html:not(.prices-ok) .amount,
+html:not(.prices-ok) .qty-row,
+html:not(.prices-ok) .card-qty,
+html:not(.prices-ok) .qty-step,
+html:not(.prices-ok) .qs-val,
+html:not(.prices-ok) .qty,
+html:not(.prices-ok) .badge-disc,
+html:not(.prices-ok) [data-disc-badge],
+html:not(.prices-ok) .disc-badge {
   /* (٢٧/١٢ ١١:١١م — ملاحظة الأب: visibility سابت خرم مكان السعر)
      السعر لازم يخرج من التخطيط كمان مش من الرسم بس، ومن غير display:none
      عشان جوجل يفضل يقراه: تقنية sr-only — ١px مقصوص، والنص في الـDOM. */
@@ -1954,7 +1954,7 @@ html[lang="ar-EG"]:not(.prices-ok) .disc-badge {
   .card .card-title,.card h3,.card h2{
     overflow-wrap:anywhere;word-break:break-word;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-    font-size:14px!important;line-height:1.45!important;max-height:calc(2 * 1.45em);
+    font-size:14px!important;line-height:1.5!important;
   }
   .card .card-media{aspect-ratio:1/1}
   .card .card-body{padding:8px!important}

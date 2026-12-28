@@ -2011,6 +2011,13 @@ const offBadge = $('#pdp-offer');
       .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
       .toLowerCase();
 
+    /* (٢٨/١٢ ٨:٢٥ص — عيب #٢) سطر «N صنف · M مقاس» فوق الشبكة كان ثابت على
+       إجمالي الكتالوج، فبعد بحث بدون نتيجة كان لسه بيقول ٤٦ صنف. بنحفظ الأرقام
+       الأصلية وبنبدّلها بعدد النتائج وقت الفلترة، وبنرجّعها لما الفلتر يتفضّى. */
+    const famEl = document.querySelector('[data-n-fams]');
+    const szEl = document.querySelector('[data-n-sizes]');
+    const CANON_FAMS = famEl ? famEl.textContent.trim() : '';
+    const CANON_SIZES = szEl ? szEl.textContent.trim() : '';
     const params = new URLSearchParams(location.search);
     if (params.get('c')) cat = params.get('c');
     if (params.get('q')) { q = params.get('q'); qInput.value = q; }
@@ -2073,6 +2080,12 @@ const offBadge = $('#pdp-offer');
          الواحد أكتر من كارت (أنواع مختلفة بنفس الـslug)، فكان العدّاد يقول ٣٩
          والشيب يقول ٥٢ على نفس الشاشة. رقم واحد. */
       const shownCards = cards.filter(c => !c.hidden).length;
+      /* العدّاد فوق الشبكة يتبع الفلتر — ويرجع للرقم الكانوني لما يتفضّى */
+      try {
+        const filtering = (cat !== 'all') || !!cleanQ(q);
+        if (famEl && CANON_FAMS) famEl.textContent = filtering ? String(shownCards) : CANON_FAMS;
+        if (szEl && CANON_SIZES) szEl.textContent = filtering ? String(out.length) : CANON_SIZES;
+      } catch (e) {}
       emptyEl.hidden = shownCards > 0;
       countEl.textContent = shownCards ? `${shownCards} ${itemsWord(shownCards)}` : '';
       moreBtn.hidden = shownCards <= shown;
@@ -2338,17 +2351,24 @@ const offBadge = $('#pdp-offer');
       }
       return it;
     }).filter(Boolean);
-    if (!pool.length) { statusEl.innerHTML = 'دي كل الأصناف (<b>' + all.length + '</b> ' + itemsWord(all.length) + ')'; return; }
+    if (!pool.length) { statusEl.innerHTML = 'دي كل الأصناف (<b>' + new Set(all.map(x => x.s).filter(Boolean)).size + '</b> صنف · <b>' + all.length + '</b> مقاس)'; return; }
+    /* (٢٨/١٢ ٨:٢٢ص — عيب #٣) الرئيسية بتعرض **كروت عائلات** (٣٧) بينما
+       /products/ بيعرض كارت لكل صنف (٤٦). العدّاد كان بيقول «٣٧ صنف» فيخالف
+       /products/ والـsitemap. الحل: الرقم الكانوني (عدد الأصناف والمقاسات)
+       بيتحسب من نفس بيانات الكتالوج اللي الصفحة شايلاها، والعدّاد بيوضّح
+       إن الـ٣٧ «مجموعة» مش «صنف». */
+    const canonItems = new Set(all.map(x => x.s).filter(Boolean)).size;
+    const canonSizes = all.length;
     const total = baseCount + pool.length;
     const BATCH = pool.length || 8;
     let shown = 0, done = false;
     const paint = () => {
-      statusEl.innerHTML = 'عرضنا <b>' + (baseCount + shown) + '</b> من <b>' + total + '</b> ' + itemsWord(total);
+      statusEl.innerHTML = 'عرضنا <b>' + (baseCount + shown) + '</b> من <b>' + total + '</b> مجموعة · <b>' + canonItems + '</b> صنف · <b>' + canonSizes + '</b> مقاس';
     };
     const finish = () => {
       if (done) return;
       done = true;
-      statusEl.innerHTML = 'دي كل الأصناف (<b>' + total + '</b> ' + itemsWord(total) + ')';
+      statusEl.innerHTML = 'دي كل الأصناف (<b>' + canonItems + '</b> صنف · <b>' + canonSizes + '</b> مقاس)';
       if (moreA) moreA.style.display = 'none';
     };
     const append = () => {
