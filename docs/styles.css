@@ -2114,8 +2114,7 @@ html:not(.prices-ok) .card-actions .btn-wa-card{display:none !important}
   align-items:center;justify-content:center;gap:5px}
 /* أيقونة سلة على زرار «أضف» (إسلام: «أضف تبقى شبه علامة السلة») — بنرسمها mask
    بنفس لون النص، فمش محتاجين صورة ولا تعديل في الـJS. */
-.card .card-actions .btn-add[data-add]::before{content:'';width:15px;height:15px;flex:0 0 auto;background:currentColor;
-  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h2.2l2.2 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21.5 8H6.2'/><circle cx='10' cy='20' r='1.4'/><circle cx='18' cy='20' r='1.4'/></svg>") center/contain no-repeat;
+/* (٢٨/١٢ ١١:٢٠م) أيقونة «أضف» بقت من الـHTML بس — قاعدة الـmask اتشالت عشان ميبقاش فيه مصدرين للأيقونة. */
   mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h2.2l2.2 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21.5 8H6.2'/><circle cx='10' cy='20' r='1.4'/><circle cx='18' cy='20' r='1.4'/></svg>") center/contain no-repeat}
 .card .card-actions .btn-primary{grid-column:1 / -1 !important;grid-row:2 !important;order:3;min-height:38px}
 .card .card-actions .btn-wa-card{grid-column:1 / -1 !important;grid-row:3 !important;order:4;min-height:38px;
@@ -2171,9 +2170,7 @@ html:not(.prices-ok) .card-actions .btn-wa-card{display:none !important}
   max-height:38px !important;padding:0 8px !important;line-height:1 !important;
   border-radius:10px !important;gap:6px}
 .card .card-actions .btn-add{border-radius:10px !important}
-.card .card-actions .btn-wa-card::after{content:'';width:15px;height:15px;flex:0 0 auto;
-  background:currentColor;
-  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z'/></svg>") center/contain no-repeat;
+/* (٢٨/١٢ ١١:٢٠م) أيقونة واتساب بقت من الـHTML بس — الـmask اتشال. */
   mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z'/></svg>") center/contain no-repeat}
 /* العدّاد: − و + والقيمة كلهم في نص خلاياهم */
 .card .card-actions .qty-step .qs-btn{display:inline-flex !important;align-items:center !important;
@@ -2208,6 +2205,4 @@ html:not(.prices-ok) .card-actions .btn-wa-card{display:none !important}
    • «أضف» كانت طالعة بسلة مرتين.
    • زرار واتساب كان طالع بنقطة، والنص بيتكسر على سطرين.
    الأيقونة بقت من الـHTML بس، وزرار واتساب سطر واحد. */
-.card .card-actions .btn-add[data-add]::before,
-.card .card-actions .btn-wa-card::after{content:none !important;display:none !important}
 .card .card-actions .btn-wa-card{white-space:nowrap !important;gap:6px !important;font-size:12px !important}
