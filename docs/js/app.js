@@ -369,6 +369,15 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   }
   try {
     window.addEventListener('load', () => { hideEmptyPrices(); setTimeout(hideEmptyPrices, 2500); setTimeout(hideEmptyPrices, 6000); });
+    /* (٢٨/١٢) الرقم بيترسم بعد التحميل (من /api/prices)، فالمؤقتات لوحدها كانت
+       بتسيب سطر السعر مخفي لحد ٢٫٥ ثانية — وده اللي إسلام شافه «السعر مش ظاهر».
+       المراقب ده بيشغّل نفس الفحص أول ما الرقم يتغيّر، فالسطر بيرجع في نفس اللحظة. */
+    try {
+      const mo = new MutationObserver(() => { hideEmptyPrices(); });
+      document.querySelectorAll('.card-price .amount').forEach((a) => {
+        mo.observe(a, { childList: true, characterData: true, subtree: true });
+      });
+    } catch (e) {}
   } catch (e) {}
 
   function blankPrices() {
@@ -397,6 +406,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
   function restorePriceUI() {
     setPricesOk(true);
     restoreHiddenEls();
+    document.querySelectorAll('.card-actions .btn-wa-card').forEach(function (a) { a.style.display = ''; });
     while (WA_SWAPS.length) {
       const s = WA_SWAPS.pop();
       try {
@@ -408,6 +418,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       if (WA_SEND_TEXT != null) sb.textContent = WA_SEND_TEXT;
       sb.removeAttribute('data-price-unverified');
     }
+    /* (٢٨/١٢) سطر السعر بيرجع يظهر في نفس اللحظة اللي بنتأكد فيها من الأسعار.
+       قبل كده كان بيستنى مؤقت ٢٫٥ ثانية، وفي الفترة دي إسلام شاف كروت من غير
+       سعر في السكرين شوت. */
+    try { hideEmptyPrices(); } catch (e) {}
   }
   try { window.__drazRestorePriceUI = restorePriceUI; } catch (e) {}
   /* (٢٧/١٢ ١٠:٥٨م — ملاحظات إسلام على الحالة المخفية) عناصر مالهاش معنى من غير
@@ -432,6 +446,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     blankPrices();
     document.querySelectorAll('.qty-row, .card-qty, .qty-step, .qs-val, .qty').forEach(hideEl);
     document.querySelectorAll('.badge-disc, [data-disc-badge], .disc-badge').forEach(hideEl);
+    /* (٢٨/١٢) الحالة المخفية كانت بتطلّع **زرارين واتساب** على الكارت: زرار
+       «أضف» اللي بيتحوّل لـ«اطلب السعر على واتساب»، وزرار الكارت الثابت
+       «اطلب على واتساب». الاتنين مع بعض شكلهم مكسور — بنسيب واحد بس. */
+    document.querySelectorAll('.card-actions .btn-wa-card').forEach(function (a) { a.style.display = 'none'; });
     const wa = 'https://wa.me/201044880824';
     const asWa = (b) => {
       const a = document.createElement('a');
@@ -1693,8 +1711,8 @@ const offBadge = $('#pdp-offer');
           <h3 class="card-title"><a href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">${esc(disp(it)).replace("(مصنع برج)", '<span class="maker-line">(مصنع برج)</span>')}</a></h3>
           ${outTag}
           ${flat ? `<div class="card-qty">الوحدة: ${esc(it.ul || it.un)}${it.uq ? ' (' + esc(it.uq) + ')' : ''}</div>` : ''}
-          <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${it.p != null ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(it.p != null ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : (it.b || it.un || ''))}</span></div>
           ${hasSizes ? `<div class="card-sizes" role="group" aria-label="المقاسات">${sizes.map((s, si) => `<button type="button" class="size-chip${si === 0 ? ' is-on' : ''}" data-vi="${s.vi}" data-ui="${s.ui}" data-p="${s.p}" data-vn="${esc(s.vn || '')}" data-un="${esc(s.un || '')}" data-img="${esc(s.img || '')}" data-s="${esc(s.s || '')}" aria-pressed="${si === 0 ? 'true' : 'false'}">${esc((function(){try{var _sd=JSON.parse(document.getElementById('sizes-data').textContent)[s.s]||[];for(var _q=0;_q<_sd.length;_q++){if(_sd[_q].vi===s.vi&&_sd[_q].ui===s.ui&&_sd[_q].l)return _sd[_q].l;}}catch(e){}return s.l||s.un||'';})())}</button>`).join('')}</div>` : ''}
+          <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${it.p != null ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(it.p != null ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : (it.b || it.un || ''))}</span></div>
           <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">شوف التفاصيل</a>${(!it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(addTarget(it, flat, sizes)))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}<a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a></div>
         </div></article>`;
     

@@ -2061,18 +2061,143 @@ html:not(.prices-ok) .disc-badge{
   .card .card-actions>*,.card .buy-box>*{grid-column:1/-1!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important}
 }
 
-/* (٢٨/١٢) شرائح المقاس جوه الكارت: القياس على ٣٩٠ طلّع الشريحة المختارة بره
-   حدود الكارت (الصف ٢٢١–٣٥٣ والشريحة ٥٣٩–٦٣٥) والسكرول مش بيلمّها لأن
-   `.card .sizes-wrap{overflow:visible}` بيفتح القصّ. الحل: الصف بيلفّ بدل ما
-   يتسحب — كل المقاسات بتبان كاملة، والمختارة أول واحدة ومفيش قطع عند الحد. */
-/* (٢٨/١٢) شرائح المقاس جوه الكارت: القياس على ٣٩٠ طلّع الشريحة المختارة بره
-   حدود الكارت (الصف ٢٢١–٣٥٣ والشريحة ٥٣٩–٦٣٥)، والسحب الأفقي مش بيلحقها لأن
-   `.card .sizes-wrap{overflow:visible}`. الحل المؤكد: الصف بيلفّ — كل المقاسات
-   بتبان كاملة، والمختارة أول واحدة، ومفيش أي قطع عند الحد. */
-.card .sizes-wrap{overflow:visible !important}
-.card .card-sizes{flex-wrap:wrap !important;overflow-x:visible !important;overflow-y:visible !important;row-gap:5px}
+/* (٢٨/١٢ — قرار إسلام) شرائح المقاس: صف أفقي بيتسحب جانبيًا، مش تحت بعض.
+   مع snap + تلاشي على طرف السحب، والشريحة المختارة بتتزحزح للعرض عند التحميل
+   وعند التغيير (app.js: keepChipVisible). القياس المطلوب على ٣٩٠:
+   صفر سكرول للمستند · الشريحة المختارة جوه الكارت · الصف بيسحب فعلًا. */
+.card .sizes-wrap{overflow:hidden !important;position:relative}
+/* (٢٨/١٢) السبب الجذري للشريحة المقطوعة: الصف كان `justify-content:center`،
+   فالمحتوى الأوسع من الصف بيتوزّع على الطرفين والجزء اليمين بيبقى **بره
+   مساحة السحب** (scrollWidth=295 ومحتوى=458) — يعني مش ممكن توصله بالسحب.
+   بـflex-start المحتوى بيبدأ من أول الصف: scrollWidth=458 وكل شريحة قابلة
+   للوصول، والشريحة الأولى بتقع جوّه الصف بالكامل عند scrollLeft=0. */
+.card .card-sizes{flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;
+  justify-content:flex-start !important;align-items:center !important;
+  scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding-inline:6px}
+.card .card-sizes::-webkit-scrollbar{display:none !important;height:0 !important}
+.card .card-sizes .size-chip{flex:0 0 auto !important;scroll-snap-align:start;min-width:0 !important;
+  width:auto !important;height:auto !important;min-height:32px !important;padding:0 8px !important;
+  font-size:11.5px !important;white-space:nowrap !important}
+/* (٢٨/١٢) تلاشي على طرف السحب يقول «فيه كمان» — بـmask على الصف نفسه، مش
+   طبقة لون فوقه: الطبقة كانت بتغطي الشريحة المختارة نفسها فتبان مقطوعة.
+   في RTL المحتوى بيمتد لليسار، فالتلاشي على الطرف الشمال بس. */
+.card .card-sizes{-webkit-mask-image:linear-gradient(to left, #000 88%, rgba(0,0,0,0.15));
+  mask-image:linear-gradient(to left, #000 88%, rgba(0,0,0,0.15))}
 .card .sizes-wrap::after{display:none !important;content:none !important}
-/* min-width:96px اللي تحت خلّى كل شريحة تاخد سطر لوحدها (عرض الصف ١٣٢px).
-   بنشيله عشان شريحتين يركبوا في السطر لما الاسم قصير. */
-.card .card-sizes .size-chip{scroll-snap-align:none;min-width:0 !important;width:auto !important;
-  height:auto !important;min-height:32px !important;padding:0 8px !important;font-size:11.5px !important}
+
+/* (٢٨/١٢) الحالة المخفية (السعر لسه مش متأكد): زرار واتساب الثابت على الكارت
+   بيتخفي، لأن زرار «أضف» بيتحوّل هو نفسه لـ«اطلب السعر على واتساب» — الاتنين
+   مع بعض بيبانوا مكررين ومكسورين. بيرجع لوحده لما السعر يتأكد (prices-ok). */
+html:not(.prices-ok) .card-actions .btn-wa-card{display:none !important}
+
+/* (٢٨/١٢) مسافة بين «اطلب على واتساب» والخط الفاصل اللي جنبه — كان لازق فيه
+   والصف بيبان مش مرتاح. */
+/* (٢٨/١٢) الصف الأخير: مسافة ١٢px بين الخليتين (كانت ٦px فالنص لازق في الخط
+   الفاصل)، والزراير بتلف سطرين بدل ما تتقصّ بـellipsis — «شوف التفاصيل» مش
+   بتدخل سطر واحد في ٦٠px، فالبديل كان «التفاصيل…» وهو أسوأ. */
+.card .card-actions{column-gap:12px !important}
+.card .card-actions .btn{white-space:normal !important;text-overflow:clip !important;
+  overflow:visible !important;line-height:1.15 !important;font-size:11.5px !important;padding:0 3px !important}
+.card .card-actions .btn-wa-card{margin-inline-start:0}
+
+/* (٢٨/١٢ — قرار إسلام على الموك أب) ترتيب الكارت النهائي:
+   سطر ١: العدد (− ١ +) في مربع واحد + زرار «أضف» بشكل سلة.
+   سطر ٢: «شوف التفاصيل» بعرض الكارت.
+   سطر ٣: «اطلب على واتساب» بعرض الكارت بإطار ونص دهبي (نفس --gold بتاع الموقع).
+   ملاحظة: .buy-box كان display:contents فأبناؤه (qty-step وbtn-add) عناصر grid
+   مباشرة — عشان كده بنحط كل واحد في مكانه بالـgrid-row/column صراحةً. */
+.card .card-actions{grid-template-columns:1fr 1fr !important;column-gap:12px !important;row-gap:6px !important;
+  grid-auto-flow:row !important}
+.card .card-actions .buy-box{display:contents !important}
+.card .card-actions .qty-step{grid-column:1 !important;grid-row:1 !important;order:1}
+.card .card-actions .btn-add{grid-column:2 !important;grid-row:1 !important;order:2;display:inline-flex !important;
+  align-items:center;justify-content:center;gap:5px}
+/* أيقونة سلة على زرار «أضف» (إسلام: «أضف تبقى شبه علامة السلة») — بنرسمها mask
+   بنفس لون النص، فمش محتاجين صورة ولا تعديل في الـJS. */
+.card .card-actions .btn-add[data-add]::before{content:'';width:15px;height:15px;flex:0 0 auto;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h2.2l2.2 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21.5 8H6.2'/><circle cx='10' cy='20' r='1.4'/><circle cx='18' cy='20' r='1.4'/></svg>") center/contain no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h2.2l2.2 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21.5 8H6.2'/><circle cx='10' cy='20' r='1.4'/><circle cx='18' cy='20' r='1.4'/></svg>") center/contain no-repeat}
+.card .card-actions .btn-primary{grid-column:1 / -1 !important;grid-row:2 !important;order:3;min-height:38px}
+.card .card-actions .btn-wa-card{grid-column:1 / -1 !important;grid-row:3 !important;order:4;min-height:38px;
+  background:#fff !important;color:var(--gold) !important;border:1.5px solid var(--gold) !important;
+  font-weight:800 !important}
+.card .card-actions .btn-wa-card svg{stroke:var(--gold) !important;color:var(--gold) !important}
+/* العدد في مربع واحد: الأطراف من غير حدود داخلية، والمربع بيتحدد بالحاوية */
+.card .card-actions .qty-step{border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;
+  display:flex;align-items:stretch;height:38px}
+.card .card-actions .qty-step .qs-btn{border:0 !important;background:#fff;color:var(--navy);font-weight:800}
+.card .card-actions .qty-step .qs-val{border:0;border-inline:1px solid #E7DFCE;text-align:center;
+  width:100%;min-width:0;font-weight:800;color:var(--navy);background:#fff}
+
+/* ===== (٢٨/١٢ ٣:٤٨م) إسلام رفض نسخة الصفّين (٦٠px + ٦٠px) ورجع لتخطيط
+   الموك أب حرفيًا: كل عنصر بعرض الكارت الكامل، تحت بعض بالترتيب
+   العدّاد ← «أضف» ← «شوف التفاصيل» ← «اطلب على واتساب».
+   القاعدة دي في آخر الملف وبـ!important فبتغلب شبكة العمودين اللي فوقها. */
+@media (max-width:759.98px){
+  .card .card-actions{grid-template-columns:minmax(0,1fr) !important;column-gap:0 !important;
+    row-gap:6px !important;grid-auto-flow:row !important}
+  .card .card-actions .buy-box{display:contents !important}
+  .card .card-actions .qty-step{grid-column:1 / -1 !important;grid-row:1 !important;order:1;
+    width:100% !important;max-width:100% !important;height:38px}
+  .card .card-actions .btn-add{grid-column:1 / -1 !important;grid-row:2 !important;order:2;
+    width:100% !important;max-width:100% !important;height:40px !important;min-height:40px !important;
+    display:inline-flex !important;align-items:center;justify-content:center;gap:6px}
+  .card .card-actions .btn-primary{grid-column:1 / -1 !important;grid-row:3 !important;order:3;
+    width:100% !important;max-width:100% !important;min-height:38px;margin-top:0 !important}
+  .card .card-actions .btn-wa-card{grid-column:1 / -1 !important;grid-row:4 !important;order:4;
+    width:100% !important;max-width:100% !important;min-height:38px}
+}
+
+/* ===== (٢٨/١٢ ٣:٥٣م) إسلام: «الموك أب زي ما هو». فرقين اتظبطوا:
+   ١) «شوف التفاصيل» مربع بإطار زي العدّاد (مش سطر نص بخط فاصل).
+   ٢) العدّاد: + على اليمين و− على الشمال زي الموك أب. الـJS بيرسم
+      [−][القيمة][+] فالترتيب في RTL بيطلع − يمين؛ direction:ltr بيقلبه
+      للترتيب الطبيعي بتاع الموك أب من غير ما نلمس الـJS. */
+.card .card-actions .btn-primary{background:#fff !important;color:var(--navy) !important;
+  border:1.5px solid var(--line) !important;border-radius:10px !important;box-shadow:none !important;
+  height:38px !important;min-height:38px !important;max-height:38px !important;padding:0 8px !important;
+  font-weight:800 !important;font-size:12px !important;white-space:nowrap !important;overflow:visible !important}
+.card .card-actions .qty-step{direction:ltr !important}
+
+/* ===== (٢٨/١٢ ٤:٣٧م) إسلام: «ذهبي هنا مش في وسط الخلية» — التوسيط مش اللون.
+   القياس قبل الإصلاح على ٣٩٠: نص «شوف التفاصيل» أعلى مركز مربعه بـ١٠px، ونص
+   «اطلب على واتساب» بـ١٢px، وعلامات العدّاد أوطى من المركز بـ٥px. السبب إن
+   الأزرار كانت display:block (النص بيلزق فوق)، والعدّاد align-items:stretch.
+   كمان: نصف قطر زرار واتساب كان 999px (بيضاوي) بدل ١٠px زي باقي المربعات،
+   وأيقونة واتساب مكانها فاضي في الـHTML فبنرسمها mask بنفس لون النص (دهبي). */
+.card .card-actions .btn-primary,
+.card .card-actions .btn-wa-card{display:inline-flex !important;align-items:center !important;
+  justify-content:center !important;height:38px !important;min-height:38px !important;
+  max-height:38px !important;padding:0 8px !important;line-height:1 !important;
+  border-radius:10px !important;gap:6px}
+.card .card-actions .btn-add{border-radius:10px !important}
+.card .card-actions .btn-wa-card::after{content:'';width:15px;height:15px;flex:0 0 auto;
+  background:currentColor;
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z'/></svg>") center/contain no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z'/></svg>") center/contain no-repeat}
+/* العدّاد: − و + والقيمة كلهم في نص خلاياهم */
+.card .card-actions .qty-step .qs-btn{display:inline-flex !important;align-items:center !important;
+  justify-content:center !important;height:100% !important;line-height:1 !important}
+.card .card-actions .qty-step .qs-val{display:flex !important;align-items:center !important;
+  justify-content:center !important;height:100% !important;line-height:1 !important}
+
+/* ===== (٢٨/١٢ ٤:٤٦م) آخر مقاس في «أطباق الفوم» كان مقطوع بحرف حاد من الشمال.
+   التلاشي القديم كان على ١٢٪ من الطرف وبدرجة ٠٫١٥ فمش باين. بقى تلاشي واضح
+   على آخر ٢٢٪ من الصف يقول «فيه كمان بيتسحب» — نفس فكرة الموك أب. */
+.card .card-sizes{
+  -webkit-mask-image:linear-gradient(to left, #000 78%, rgba(0,0,0,0.05) 100%) !important;
+  mask-image:linear-gradient(to left, #000 78%, rgba(0,0,0,0.05) 100%) !important}
+
+/* ===== (٢٨/١٢ ٤:٤٨م) إسلام: في الموك أب الترتيب المقاسات ← السعر ← العدّاد.
+   الـHTML المولّد (٦٧ صفحة) بيحط السعر قبل المقاسات، و`.card-body` أصلاً
+   display:flex;flex-direction:column، فالترتيب بيتظبط بـorder من غير أي لمس
+   للـHTML ولا للـJS. أي عنصر تاني بيتحقن (زي rv-cardmini) ليه مكانه بالنص. */
+.card .card-body>*{order:9}
+.card .card-body>.card-cat{order:1}
+.card .card-body>.card-title{order:2}
+.card .card-body>.card-out{order:3}
+.card .card-body>.card-qty{order:4}
+.card .card-body>.sizes-wrap{order:5}
+.card .card-body>.card-price{order:6}
+.card .card-body>.rv-cardmini{order:7}
+.card .card-body>.card-actions{order:8}
