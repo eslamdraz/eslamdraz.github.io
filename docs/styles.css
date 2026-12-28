@@ -2201,3 +2201,13 @@ html:not(.prices-ok) .card-actions .btn-wa-card{display:none !important}
 .card .card-body>.card-price{order:6}
 .card .card-body>.rv-cardmini{order:7}
 .card .card-body>.card-actions{order:8}
+
+/* ===== (٢٨/١٢ ١٠:٥٥م) تكرار الأيقونات في كروت المنتجات.
+   الـHTML بقى جواه أيقونة SVG في زرار «أضف» وفي زرار «اطلب السعر على واتساب»،
+   والـmask القديم (اللي كان بيتعوّض عن غيابها) لسه بيرسم أيقونة تانية:
+   • «أضف» كانت طالعة بسلة مرتين.
+   • زرار واتساب كان طالع بنقطة، والنص بيتكسر على سطرين.
+   الأيقونة بقت من الـHTML بس، وزرار واتساب سطر واحد. */
+.card .card-actions .btn-add[data-add]::before,
+.card .card-actions .btn-wa-card::after{content:none !important;display:none !important}
+.card .card-actions .btn-wa-card{white-space:nowrap !important;gap:6px !important;font-size:12px !important}
