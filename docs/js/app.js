@@ -1665,13 +1665,16 @@ const offBadge = $('#pdp-offer');
   }
 
   function addTarget(it, flat, sizes) {
-    if (flat) return { s: it.s, v: it.vi, u: it.ui, n: cartName(it), vn: it.vn || '', un: it.un, p: it.p, img: it.i };
+    /* (٢٨/١٢) اسم الصنف اللي بيروح للسلة = اسم الكارت الظاهر، مش اسم المقاس.
+       قبل كده كروت المقاسات كانت بتبعت n='ثمن' فالسلة والواتساب يقولوا «ثمن». */
+    const nm = disp(it) || cartName(it);
+    if (flat) return { s: it.s, v: it.vi, u: it.ui, n: nm, vn: it.vn || '', un: it.un, p: it.p, img: it.i };
     if (sizes && sizes.length > 1) {
       let cheap = sizes[0];
       sizes.forEach(s => { if (Number(s.p) < Number(cheap.p)) cheap = s; });
-      return { s: it.s, v: cheap.vi, u: cheap.ui, n: cartName(it), vn: cheap.vn || '', un: cheap.un || it.b, p: cheap.p, img: it.i };
+      return { s: it.s, v: cheap.vi, u: cheap.ui, n: nm, vn: cheap.vn || '', un: cheap.un || it.b, p: cheap.p, img: it.i };
     }
-    return { s: it.s, v: 0, u: 0, n: cartName(it), vn: it.vn || '', un: it.u, p: it.p, img: it.i };
+    return { s: it.s, v: 0, u: 0, n: nm, vn: it.vn || '', un: it.u, p: it.p, img: it.i };
   }
 
   /* كارت المنتج — نفس الشكل في الرئيسية وصفحة المنتجات */
