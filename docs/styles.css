@@ -249,7 +249,7 @@ bdi{unicode-bidi:isolate}
 .card-actions .btn-add:hover{background:var(--navy);color:#fff}
 .card-actions .btn-add svg{width:17px;height:17px}
 /* (٢٤/١٢) شرائح المقاسات على كارت العائلة — سطر واحد بيتزحلق، من غير قص نص */
-.card-sizes{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0;margin-top:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.card-sizes{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0;margin-top:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-padding-inline:6px}
 .card-sizes::-webkit-scrollbar{display:none}
 .size-chip{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid #D9D0BC;background:var(--card);color:var(--navy);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
 .size-chip.is-on{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -2060,3 +2060,19 @@ html:not(.prices-ok) .disc-badge{
   }
   .card .card-actions>*,.card .buy-box>*{grid-column:1/-1!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important}
 }
+
+/* (٢٨/١٢) شرائح المقاس جوه الكارت: القياس على ٣٩٠ طلّع الشريحة المختارة بره
+   حدود الكارت (الصف ٢٢١–٣٥٣ والشريحة ٥٣٩–٦٣٥) والسكرول مش بيلمّها لأن
+   `.card .sizes-wrap{overflow:visible}` بيفتح القصّ. الحل: الصف بيلفّ بدل ما
+   يتسحب — كل المقاسات بتبان كاملة، والمختارة أول واحدة ومفيش قطع عند الحد. */
+/* (٢٨/١٢) شرائح المقاس جوه الكارت: القياس على ٣٩٠ طلّع الشريحة المختارة بره
+   حدود الكارت (الصف ٢٢١–٣٥٣ والشريحة ٥٣٩–٦٣٥)، والسحب الأفقي مش بيلحقها لأن
+   `.card .sizes-wrap{overflow:visible}`. الحل المؤكد: الصف بيلفّ — كل المقاسات
+   بتبان كاملة، والمختارة أول واحدة، ومفيش أي قطع عند الحد. */
+.card .sizes-wrap{overflow:visible !important}
+.card .card-sizes{flex-wrap:wrap !important;overflow-x:visible !important;overflow-y:visible !important;row-gap:5px}
+.card .sizes-wrap::after{display:none !important;content:none !important}
+/* min-width:96px اللي تحت خلّى كل شريحة تاخد سطر لوحدها (عرض الصف ١٣٢px).
+   بنشيله عشان شريحتين يركبوا في السطر لما الاسم قصير. */
+.card .card-sizes .size-chip{scroll-snap-align:none;min-width:0 !important;width:auto !important;
+  height:auto !important;min-height:32px !important;padding:0 8px !important;font-size:11.5px !important}

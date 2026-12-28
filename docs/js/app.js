@@ -1746,12 +1746,50 @@ const offBadge = $('#pdp-offer');
   /* (٢٤/١٢) شريحة المقاس على كارت العائلة: بتغيّر السعر والوحدة، و«أضف» بيضيف
      المقاس المختار. السعر من نفس خريطة الأسعار الحية لو موجود، وإلا من اللقطة. */
   /* (٢٦/١٢ — إسلام) نص ظاهر على كارت العائلة: «متوفر مقاسات أخرى» جنب الشرائح */
+  /* (٢٨/١٢) الشريحة المختارة لازم تبقى ظاهرة بالكامل في وضع السكون.
+     القياس على الحي (٣٩٠): الصف 221–353 والشريحة المختارة 539–635 — يعني
+     كانت بره حدود الكارت خالص وبتظهر مقطوعة. بنزحزح الصف لحد ما تبان كاملة. */
+  function keepChipVisible(row) {
+    try {
+      if (!row || !row.getBoundingClientRect) return;
+      var on = row.querySelector('.size-chip.is-on');
+      if (!on) return;
+      var rr = row.getBoundingClientRect();
+      var cr = on.getBoundingClientRect();
+      if (!rr.width) return;
+      if (cr.left >= rr.left - 1 && cr.right <= rr.right + 1) return;
+      /* (٢٨/١٢) في RTL سكرول الصف بيبدأ من الطرف الشمال (scrollLeft=0) فالشريحة
+         الأولى بتطلع بره من اليمين. scrollIntoView بـinline:nearest بيتعامل
+         مع اتجاه الصفحة صح — والمتغيّر ده احتياطي لو المتصفح رفض. */
+      try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+      rr = row.getBoundingClientRect(); cr = on.getBoundingClientRect();
+      if (cr.right > rr.right + 1) row.scrollLeft -= (cr.right - rr.right) + 6;
+      else if (cr.left < rr.left - 1) row.scrollLeft += (rr.left - cr.left) + 6;
+    } catch (e) {}
+  }
+  function keepAllChipsVisible() {
+    try {
+      var all = document.querySelectorAll('.card-sizes');
+      for (var i = 0; i < all.length; i++) keepChipVisible(all[i]);
+    } catch (e) {}
+  }
+  if (typeof window !== 'undefined') {
+    window.keepChipVisible = keepChipVisible;
+    window.keepAllChipsVisible = keepAllChipsVisible;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', keepAllChipsVisible);
+    else keepAllChipsVisible();
+    window.addEventListener('load', keepAllChipsVisible);
+    setTimeout(keepAllChipsVisible, 1200);
+    setTimeout(keepAllChipsVisible, 3000);
+  }
+
   function addSizesNote(root) {
     var scope = root || document;
     var rows = scope.querySelectorAll ? scope.querySelectorAll('.card-sizes') : [];
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       if (!r.parentNode) continue;
+      keepChipVisible(r);
       var hostCheck = (r.parentNode && r.parentNode.classList && r.parentNode.classList.contains('sizes-wrap')) ? r.parentNode : r;
       var next = hostCheck.nextElementSibling;
       if (next && next.classList && next.classList.contains('sizes-note')) continue;
