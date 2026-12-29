@@ -843,26 +843,9 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     paintQ();
   })();
 
-  /* صفحة الطلب: العميل لازم يشوف ملخص الطلب أول ما يفتح، من غير ما يسحب.
-     بننزل للملخص لو مش ظاهر في الشاشة، وبنسيب مسافة الهيدر الثابت فوقه،
-     وبنحترم تقليل الحركة في إعدادات الجهاز. */
-  (() => {
-    const sum = document.getElementById('order-summary');
-    if (!sum) return;
-    const box = sum.closest('aside.panel') || sum;
-    const go = () => {
-      const head = document.querySelector('.site-header');
-      const off = (head ? head.getBoundingClientRect().height : 0) + 12;
-      const r = box.getBoundingClientRect();
-      if (r.top >= off && r.bottom <= (window.innerHeight || 0)) return;
-      const y = r.top + window.pageYOffset - off;
-      const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      try { window.scrollTo({ top: Math.max(0, y), behavior: calm ? 'auto' : 'smooth' }); }
-      catch (e) { window.scrollTo(0, Math.max(0, y)); }
-    };
-    setTimeout(go, 220);
-    window.addEventListener('load', go, { once: true });
-  })();
+  /* (٢٩/١٢) إسلام: «امنع القفزات دي نهائيًا». كان هنا بلوك بيسحب صفحة
+     الطلب لملخص الطلب بعد ٢٢٠ms وعلى load — هو اللي كان بيخلي الصفحة تفتح
+     على ~٢٢٥٠px من غير لمسة من العميل. اتشال بالكامل: الصفحة تفضل مكانها. */
 
   /* ---------------- drawer ---------------- */
   let lastFocus = null;
@@ -875,7 +858,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     document.body.style.overflow = 'hidden'; document.body.classList.add('drawer-open');
     $$('[data-cart-open]').forEach(b => b.setAttribute('aria-expanded', 'true'));
     document.addEventListener('keydown', cartKeys);
-    const c = $('#cart-close'); if (c) c.focus();
+    const c = $('#cart-close'); if (c) { try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } }
   }
   function cartKeys(e) {
     const d = $('#cart-drawer'); if (!d || d.hidden) return;
@@ -896,7 +879,7 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
     $$('[data-cart-open]').forEach(b => b.setAttribute('aria-expanded', 'false'));
     document.removeEventListener('keydown', cartKeys);
     setTimeout(() => { o.hidden = true; d.hidden = true; }, 280);
-    if (lastFocus) lastFocus.focus();
+    if (lastFocus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { lastFocus.focus(); } }
   }
 
   $$('[data-cart-count], #cart-total, #order-total').forEach(el => el.setAttribute('aria-live', 'polite'));
@@ -1080,7 +1063,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         step.setAttribute('data-k', k);
         step.setAttribute('data-incart', found ? '1' : '0');
         const out = step.querySelector('.qs-val');
-        if (out && out.tagName === 'INPUT') out.value = String(qty);
+        /* (٢٩/١٢) العدّاد بيفضل «الكمية اللي هتتضاف» = ١؛ الكمية اللي في السلة
+           بتظهر في اسم الزرار («في السلة · N») مش في العدّاد، وإلا كل ضغطة
+           كانت بتضاعف بدل ما تزوّد واحد. */
+        if (out && out.tagName === 'INPUT' && !found) out.value = String(qty);
         const minus = step.querySelector('.qs-minus');
         if (minus) {
           const del = found && qty <= 1;
@@ -1088,8 +1074,17 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
           minus.setAttribute('aria-label', del ? 'إزالة من السلة' : 'كمية أقل');
         }
       }
+      /* (٢٩/١٢) اسم الزرار المسموع = نفس عنوان الكارت الظاهر بالحرف. كان
+         aria-label بيتبني من مصدر تاني ف٦ كروت شاليموه كانوا كلهم بينادوا
+         «شاليموه مانجو اسموزى» بينما الكارت بيقول مقاس تاني. مصدر واحد للاتنين. */
+      const ttl = card.querySelector('.card-title');
+      if (ttl && btn.setAttribute) {
+        const tn = String(ttl.innerText || '').replace(/\s+/g, ' ').trim();
+        if (tn) btn.setAttribute('aria-label', 'أضف ' + tn + ' للسلة');
+      }
       const lbl = btn.querySelector('span');
-      if (lbl) lbl.textContent = found ? 'في السلة' : 'أضف';
+      /* (٢٩/١٢) الزرار بيفضل شغّال، وبيعرض الكمية اللي في السلة للصنف ده */
+      if (lbl) lbl.textContent = found ? ('في السلة · ' + found.q) : 'أضف';
       btn.setAttribute('data-incart', found ? '1' : '0');
       card.setAttribute('data-incart', found ? '1' : '0');
       /* سطر الإجمالي: «6 رول = 1,110 جنيه» — بيظهر بس لما الكمية في السلة أكبر من ١ */
@@ -1255,10 +1250,10 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
       ev.preventDefault();
       try {
         const it = JSON.parse(addBtn.dataset.add);
-        /* (٢٧/١٢) الصنف اللي في السلة: الزرار بقى «في السلة» وبيفتح السلة
-           بدل ما يضيف تاني — نفس العقد اللي في السبيكة. */
-        const kNow = it.s + '|' + (it.v || 0) + '|' + (it.u || 0);
-        if (cart.find(x => keyOf(x) === kNow)) { openCart(); return; }
+        /* (٢٩/١٢) إسلام: «لما اضغط عليها مش ينفع اضغط على سلة تاني». الزرار
+           ما بقاش بيتقفل ولا بيفتح السلة — كل ضغطة بتزوّد سطر الصنف نفسه،
+           ولو المقاس مختلف بتتعمل/بتتزوّد خانته الصح. */
+
         /* (٢٤/١٢) السعر اللي بيدخل السلة بيتقرا من /api/prices وقت الإضافة،
            مش من data-add. السبب: data-add رقم مولّد وقت البناء، ولو السعر
            اتغيّر في الشيت بعد البناء، العميل كان بيضيف للسلة بسعر قديم
@@ -1268,6 +1263,9 @@ window.drazWaCard = function (it) { return 'https://wa.me/201044880824?text=' + 
         const stepEl = addBtn.closest('.card') ? addBtn.closest('.card').querySelector('.qs-val') : null;
         const qty = Math.min(99, Math.max(1, parseInt((stepEl && (stepEl.value || stepEl.textContent)) || '1', 10) || 1));
         add(priced, qty);
+        /* (٢٩/١٢) بعد الإضافة العدّاد يرجع ١: كل ضغطة بعد كده تزوّد واحد */
+        if (stepEl && stepEl.tagName === 'INPUT') stepEl.value = '1';
+        if (stepEl && stepEl.tagName !== 'INPUT') stepEl.textContent = '1';
         track('add_to_cart', { item_id: priced.s, item_name: priced.n + (priced.vn ? ' — ' + priced.vn : ''), value: priced.p, quantity: qty, currency: 'EGP' });
       } catch (e) {}
       return;
@@ -1714,7 +1712,7 @@ const offBadge = $('#pdp-offer');
       const dims = it.f ? `width="${it.iw}" height="${it.ih}"` : 'width="400" height="400"';
       return `<article class="card"${flat ? ` data-flat="1" data-vn="${esc(it.vn || it.n)}" data-un="${esc(it.un)}"` : ''}>
         <a class="card-media${fitCls}${it.i ? '' : ' has-noimg'}" href="/p/${it.s}/${flat ? '?vi=' + it.vi + '&ui=' + it.ui : ''}" aria-label="${esc(disp(it))}">
-          ${it.i ? withWebp(it.i, `<img src="${imgUrl(it.i, 400)}" srcset="${/^\//.test(it.i) ? imgUrl(it.i, 400) + ' 400w, ' + imgUrl(it.i, 800) + ' 800w' : imgUrl(it.i, 400) + ' 400w, ' + imgUrl(it.i, 800) + ' 800w'}" sizes="(max-width:760px) 45vw, 280px" alt="${esc(imgAlt(it))}" ${dims} ${load}>`) : ''}
+          ${it.i ? withWebp(it.i, `<img data-fb="1" onerror="this.onerror=null;this.src='/assets/og-logo-1200.png';this.classList.add('img-fallback')" src="${imgUrl(it.i, 400)}" srcset="${/^\//.test(it.i) ? imgUrl(it.i, 400) + ' 400w, ' + imgUrl(it.i, 800) + ' 800w' : imgUrl(it.i, 400) + ' 400w, ' + imgUrl(it.i, 800) + ' 800w'}" sizes="(max-width:760px) 45vw, 280px" alt="${esc(imgAlt(it))}" ${dims} ${load}>`) : ''}
           ${sizeChip}${tag}${dtag}
         </a>
         <div class="card-body">
@@ -1724,12 +1722,29 @@ const offBadge = $('#pdp-offer');
           ${flat ? `<div class="card-qty">الوحدة: ${esc(it.ul || it.un)}${it.uq ? ' (' + esc(it.uq) + ')' : ''}</div>` : ''}
           ${hasSizes ? `<div class="card-sizes" role="group" aria-label="المقاسات">${sizes.map((s, si) => `<button type="button" class="size-chip${si === 0 ? ' is-on' : ''}" data-vi="${s.vi}" data-ui="${s.ui}" data-p="${s.p}" data-vn="${esc(s.vn || '')}" data-un="${esc(s.un || '')}" data-img="${esc(s.img || '')}" data-s="${esc(s.s || '')}" aria-pressed="${si === 0 ? 'true' : 'false'}">${esc((function(){try{var _sd=JSON.parse(document.getElementById('sizes-data').textContent)[s.s]||[];for(var _q=0;_q<_sd.length;_q++){if(_sd[_q].vi===s.vi&&_sd[_q].ui===s.ui&&_sd[_q].l)return _sd[_q].l;}}catch(e){}return s.l||s.un||'';})())}</button>`).join('')}</div>` : ''}
           <div class="card-price">${(!flat && it.v > 1) ? '<span class="from">من</span>' : ''}${it.op ? `<s class="price-was">${money(it.op)}</s> ` : ''}<span class="amount" data-price="${it.p != null ? it.p : priceOfSlug(it.s, it.p)}" data-slug="${esc(it.s)}">${money(it.p != null ? it.p : priceOfSlug(it.s, it.p))}</span><span class="cur">جنيه / ${esc(flat ? it.un : (it.b || it.un || ''))}</span></div>
-          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">شوف التفاصيل</a>${(!it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(addTarget(it, flat, sizes)))}' aria-label="أضف ${esc(it.n)} للسلة">${cartSvg}<span>أضف</span></button>` : ''}<a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a></div>
+          <div class="card-actions"><a class="btn btn-primary" href="${flat ? `/p/${it.s}/?vi=${it.vi}&ui=${it.ui}` : `/p/${it.s}/`}">شوف التفاصيل</a>${(!it.noCart && it.st !== 'out') ? `<button type="button" class="btn btn-add" data-add='${esc(JSON.stringify(addTarget(it, flat, sizes)))}' aria-label="أضف ${esc(disp(it))}${it.un ? ' — ' + esc(it.un) : ''} للسلة">${cartSvg}<span>أضف</span></button>` : ''}<a class="btn-wa-card" href="${(window.drazWaCard ? window.drazWaCard(it) : 'https://wa.me/201044880824')}" target="_blank" rel="noopener noreferrer" aria-label="اطلب ${esc(it.n)} على واتساب">${(window.drazWaSvg || '')}<span>اطلب على واتساب</span></a></div>
         </div></article>`;
     
   }
 
   try { window.__drazCard = cardMarkup; } catch (e) {}
+
+  /* (٢٩/١٢) حارس التكرار: إسلام شاف أصناف مكررة في الشريط. أي قائمة أصناف
+     بتترسم بتعدي من هنا، فالصنف الواحد ما ينفعش يظهر مرتين مهما كانت البيانات. */
+  window.__drazDedupe = function (list) {
+    const seen = new Set();
+    const seenName = new Set();
+    return (list || []).filter(function (it) {
+      const k = String((it && (it.s || it.slug || it.n)) || '');
+      if (k) { if (seen.has(k)) return false; seen.add(k); }
+      /* (٢٩/١٢) إسلام شاف «أصنافه مكررة»: صنفين بسلاجات مختلفة وبنفس الاسم
+         الظاهر كانوا بيظهروا مرتين (علب مفصلي مدور - 150cc). الاسم الظاهر نفسه
+         بيمنع التكرار كمان، مش السلاج بس. */
+      const nm = String((it && (it.vn || it.dn || it.n)) || '').replace(/\s+/g, ' ').trim();
+      if (nm) { if (seenName.has(nm)) return false; seenName.add(nm); }
+      return true;
+    });
+  };
 
   /* (٢٤/١٢) بيانات المقاسات: البناء بيكتب بلوك sizes-data في كل صفحة فيها كروت
      (المقاس وأسماؤه وأسعاره من نفس مصدر الأسعار). ده مصدر الشرائح على أي صفحة. */
@@ -1787,10 +1802,9 @@ const offBadge = $('#pdp-offer');
       var cr = on.getBoundingClientRect();
       if (!rr.width) return;
       if (cr.left >= rr.left - 1 && cr.right <= rr.right + 1) return;
-      /* (٢٨/١٢) في RTL سكرول الصف بيبدأ من الطرف الشمال (scrollLeft=0) فالشريحة
-         الأولى بتطلع بره من اليمين. scrollIntoView بـinline:nearest بيتعامل
-         مع اتجاه الصفحة صح — والمتغيّر ده احتياطي لو المتصفح رفض. */
-      try { on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+      /* (٢٩/١٢) كان هنا scrollIntoView({block:'nearest'}) — وده اللي كان بيسحب
+         الصفحة رأسيًا كل ما العميل يقلب في المقاسات على الموبايل. التمرير
+         الأفقي تحت بيحسبه بنفسه من غير ما يلمس موضع الصفحة. */
       rr = row.getBoundingClientRect(); cr = on.getBoundingClientRect();
       if (cr.right > rr.right + 1) row.scrollLeft -= (cr.right - rr.right) + 6;
       else if (cr.left < rr.left - 1) row.scrollLeft += (rr.left - cr.left) + 6;
@@ -2227,7 +2241,7 @@ const offBadge = $('#pdp-offer');
     }
     resetBtn.addEventListener('click', () => { cat = 'all'; q = ''; qInput.value = ''; shown = PAGE; render(); urlState(true); });
     $('#empty-reset').addEventListener('click', () => { cat = 'all'; q = ''; qInput.value = ''; shown = PAGE; render(); urlState(true); });
-    if (location.hash === '#q') { setTimeout(() => { qInput.focus(); qInput.select(); }, 60); }
+    if (location.hash === '#q') { setTimeout(() => { try { qInput.focus({ preventScroll: true }); } catch (e) { qInput.focus(); } qInput.select(); }, 60); }
     render();
     /* الشيت هو مصدر الكتالوج: القائمة بتيجي من /api/catalog كاملة (فيها حالة كل
        صنف: ظاهر/غير متوفر، والمخفي مش بيرجع أصلًا). الملف الثابت يبقى fallback لو
@@ -2266,7 +2280,7 @@ const offBadge = $('#pdp-offer');
     fetch('/api/catalog', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(j => {
       const extra = ((j && j.items) || []).filter(it => it && it.s && it.cs === catSlug && !have.has(it.s));
       if (!extra.length) return;
-      grid.insertAdjacentHTML('beforeend', extra.map(it => cardMarkup(it, false)).join(''));
+      grid.insertAdjacentHTML('beforeend', window.__drazDedupe(extra).map(it => cardMarkup(it, false)).join(''));
       const n = grid.querySelectorAll('article.card').length;
       $$('[data-n-rendered]').forEach(el => { el.textContent = n + ' ' + itemsWord(n); });
       try { syncCardSteps(); } catch (e) {}
@@ -2324,7 +2338,7 @@ const offBadge = $('#pdp-offer');
     if (featured) {
       const already = featured.querySelectorAll('article.card').length;
       if (!already) {
-        featured.innerHTML = featItems.map(it => cardMarkup(it, true)).join('');
+        featured.innerHTML = window.__drazDedupe(featItems).map(it => cardMarkup(it, true)).join('');
         try { syncCardSteps(); } catch (e) {}
         try { if (window.__drazSizesNote) window.__drazSizesNote(document); } catch (e) {}
         try { if (window.__drazQtyStep) window.__drazQtyStep(document); } catch (e) {}
@@ -2442,7 +2456,7 @@ const offBadge = $('#pdp-offer');
       if (done) return;
       const slice = pool.slice(shown, shown + BATCH);
       if (!slice.length) { finish(); return; }
-      grid2.insertAdjacentHTML('beforeend', slice.map(it => cardMarkup(it, false)).join(''));
+      grid2.insertAdjacentHTML('beforeend', window.__drazDedupe(slice).map(it => cardMarkup(it, false)).join(''));
       shown += slice.length;
       paint();
       try { syncCardSteps(); } catch (e) {}
@@ -2760,7 +2774,7 @@ const offBadge = $('#pdp-offer');
       if (errMsg) errMsg.textContent = msg;
       if (errWa) errWa.href = waMsg(lineData(), readMeta());
       errBox.hidden = false;
-      try { errBox.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { errBox.scrollIntoView(); }
+      /* (٢٩/١٢) مفيش سحب تلقائي: الخطأ بيظهر في مكانه */
       /* التركيز يروح على الرسالة نفسها، مش يفضل على body */
       try { errBox.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -2822,8 +2836,8 @@ const offBadge = $('#pdp-offer');
         const firstBad = document.querySelector('.field.invalid input, .field.invalid select, .field.invalid textarea');
         const target = firstBad || fName || fPhone;
         if (target) {
+          /* (٢٩/١٢) فوكس بس، من غير سحب الصفحة */
           try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
-          try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
         }
         return;
       }
@@ -2988,7 +3002,7 @@ const offBadge = $('#pdp-offer');
         done.hidden = false;
         /* (٢١/١٢) بعد النجاح مفيش معنى نظهر «طلبك فاضي» تحت لوحة النجاح */
         try { const em = document.getElementById('order-empty'); if (em) em.hidden = true; const om = document.getElementById('order-main'); if (om) om.hidden = true; } catch (e) {}
-        try { done.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { done.scrollIntoView(); }
+        /* (٢٩/١٢) مفيش سحب لشاشة النجاح */
         try { sessionStorage.setItem('draz_last_order', JSON.stringify({ order: order, total: doneTotal, items: srv || lines })); } catch (e) {}
       }
       // الطلب اتسجل فعلًا: السلة تتفضى والزرار يتقفل
@@ -3307,7 +3321,7 @@ const offBadge = $('#pdp-offer');
     drawer.setAttribute('aria-hidden','false');
     btn.setAttribute('aria-expanded','true');
     var f = drawer.querySelector('.nav-drawer__nav a');
-    if(f) f.focus();
+    if(f) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }
   }
   function closeDrawer(){
     document.body.classList.remove('nav-open');
@@ -3346,9 +3360,9 @@ const offBadge = $('#pdp-offer');
     document.body.appendChild(box);
     document.body.style.overflow = 'hidden';
     box.addEventListener('click', function(e){ if (e.target === box || e.target.classList.contains('pdp-zoom-close')) close(); });
-    var btn = box.querySelector('.pdp-zoom-close'); if (btn) btn.focus();
+    var btn = box.querySelector('.pdp-zoom-close'); if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); } }
   }
-  function close(){ if (!box) return; box.remove(); box = null; document.body.style.overflow = ''; fig.focus(); }
+  function close(){ if (!box) return; box.remove(); box = null; document.body.style.overflow = ''; try { fig.focus({ preventScroll: true }); } catch (e) { fig.focus(); } }
   fig.addEventListener('click', open);
   fig.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
@@ -3759,6 +3773,16 @@ document.addEventListener('click', function (e) {
       return formDirty();
     };
     const orderDone = () => { const d = document.querySelector('#order-done'); return !!(d && !d.hidden); };
+    /* (٢٩/١٢) ممنوع عميل يطلب من صفحة قديمة: أول محاولة إرسال بنحدّث الصفحة
+       مرة واحدة، والبيانات محفوظة في sessionStorage فمش بتضيع. */
+    let refreshedOnce = false;
+    const guardSubmit = (ev) => {
+      if (!pending || refreshedOnce) return;
+      refreshedOnce = true;
+      try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+      try { sessionStorage.setItem('draz_stale_reload', String(mine)); } catch (e) {}
+      location.reload();
+    };
     const sending = () => {
       const b = document.querySelector('#order-send');
       return !!(b && b.disabled && /بيتم/.test(String(b.textContent || '')));
@@ -3769,7 +3793,18 @@ document.addEventListener('click', function (e) {
       banner.id = 'build-banner';
       banner.setAttribute('role', 'status');
       banner.style.cssText = 'position:fixed;inset-inline:12px;bottom:12px;z-index:9999;background:#182040;color:#fff;border-radius:12px;padding:12px 14px;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
-      banner.textContent = 'بنحدّث الصفحة أول ما تخلص اللي بتعمله…';
+      /* (٢٩/١٢) إسلام: «محدش يعرف يطلب». البانر بقى فيه زرار بيعمل تحديث
+         فورًا — مش رسالة سلبية مستنية حاجة تحصل. */
+      banner.textContent = '';
+      const txt = document.createElement('span');
+      txt.textContent = 'في نسخة جديدة من الموقع. ';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'حدّث الآن';
+      btn.style.cssText = 'background:#fff;color:#182040;border:0;border-radius:8px;padding:6px 12px;font:700 14px system-ui,sans-serif;margin-inline-start:8px;cursor:pointer';
+      btn.addEventListener('click', () => location.reload());
+      banner.appendChild(txt);
+      banner.appendChild(btn);
       document.body.appendChild(banner);
     };
     const hideBanner = () => { if (banner) { banner.remove(); banner = null; } };
@@ -3801,10 +3836,23 @@ document.addEventListener('click', function (e) {
       setTimeout(function () { if (!inForm()) apply(); }, 400);
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') check();
+      if (document.visibilityState !== 'visible') return;
+      check();
+      /* رجع للتاب والنسخة قديمة ومش بيكتب: نحدّث على طول بدل ما نستنى focusout
+         (على الموبايل focusout ممكن ما يجيش أبدًا). */
+      if (pending && !inForm()) setTimeout(apply, 600);
     });
-    setInterval(check, 300000);
-    setTimeout(check, 20000);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
+    /* (٢٩/١٢) الفحص بيبدأ فورًا مش بعد ٢٠ ثانية — التاب اللي اتفتح قبل النشرة
+       ما يفضلش قديم نص دقيقة كاملة. */
+    setTimeout(check, 800);
+    setInterval(check, 120000);
+    /* اعتراض الإرسال في صفحة الطلب والسلة */
+    ['#order-form', '#order-send', '#cart-form'].forEach((sel) => {
+      const el = document.querySelector(sel);
+      if (el) el.addEventListener('click', guardSubmit, true);
+    });
+    document.addEventListener('submit', guardSubmit, true);
   })();
 })();
 
@@ -3848,4 +3896,55 @@ document.addEventListener('click', function (e) {
       return;
     })
     .catch(() => {});
+})();
+
+/* (٢٩/١٢) إسلام: شريط «ضيف للسلة» الثابت لازم يبقى له × واضح، والقرار يتفكر في نفس
+   الزيارة (sessionStorage) — والفوتر/زر واتساب ما يتغطّوش: لما الشريط يتقفل بنشيل
+   المسافة اللي كان واخدها من تحت الصفحة. */
+(function buybarClose() {
+  const KEY = 'draz-buybar-closed';
+  function apply(bar) {
+    bar.classList.add('is-closed');
+    document.body.classList.add('buybar-closed');
+  }
+  function init() {
+    const bar = document.querySelector('.buybar');
+    if (!bar) return;
+    let closed = false;
+    try { closed = sessionStorage.getItem(KEY) === '1'; } catch (e) { closed = false; }
+    if (closed) apply(bar);
+    if (!bar.querySelector('.buybar-close')) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'buybar-close';
+      b.setAttribute('aria-label', 'اقفل شريط الإضافة للسلة');
+      b.innerHTML = '&times;';
+      bar.appendChild(b);
+      b.addEventListener('click', () => {
+        apply(bar);
+        try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+      });
+    }
+  }
+  /* (٢٩/١٢) حارس الصور: خطأ أو مهلة ٨ ثواني → لوجو دراز بدل مربع أبيض فاضي. */
+  function imgFallbackGuard() {
+    var imgs = document.querySelectorAll('img[data-fb="1"]');
+    for (var i = 0; i < imgs.length; i++) {
+      (function (im) {
+        if (im.dataset.fbDone) return;
+        im.dataset.fbDone = '1';
+        var swap = function () {
+          if (im.dataset.fbSwapped) return;
+          im.dataset.fbSwapped = '1';
+          im.src = '/assets/og-logo-1200.png';
+          im.classList.add('img-fallback');
+        };
+        im.addEventListener('error', swap);
+        setTimeout(function () { if (!im.complete || im.naturalWidth === 0) swap(); }, 8000);
+      })(imgs[i]);
+    }
+  }
+  try { imgFallbackGuard(); document.addEventListener('DOMContentLoaded', imgFallbackGuard); } catch (e) {}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

@@ -1777,7 +1777,12 @@ section:has(#grid){padding-bottom:4px}
    ما يغطيش الزرار الأساسي. */
 .product-grid,.cards-grid,.grid{grid-template-columns:1fr !important;gap:14px}
 @media(min-width:561px){.product-grid,.cards-grid,.grid{grid-template-columns:repeat(2,1fr) !important}}
-@media(min-width:901px){.product-grid,.cards-grid,.grid{grid-template-columns:repeat(3,1fr) !important}}
+@media(min-width:901px){.product-grid,.cards-grid,.grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important}}
+/* (٢٩/١٢) إسلام: على ١٤٤٠px الكارت الأول كان بيبدأ عند x=-63 والعمود يتعدّى
+   الحاوية (محتوى 1383px جوه 1200px) لأن الكارت كان بياخد عرض min-content
+   ومفيش min-width:0. القاعدة دي على كل المقاسات مش على الموبايل بس. */
+.product-grid>.card,.cards-grid>.card,.grid>.card{min-width:0;width:100%;max-width:100%;justify-self:stretch}
+.product-grid,.cards-grid,.grid{min-width:0}
 .product-grid,.cards-grid{padding-bottom:72px}
 /* الشارة «يوجد N مقاسات» فوق الصورة اتشالت: الشرائح بقت ظاهرة كاملة تحتها */
 .card .sizes-badge{display:none !important}
@@ -2206,3 +2211,29 @@ html:not(.prices-ok) .card-actions .btn-wa-card{display:none !important}
    • زرار واتساب كان طالع بنقطة، والنص بيتكسر على سطرين.
    الأيقونة بقت من الـHTML بس، وزرار واتساب سطر واحد. */
 .card .card-actions .btn-wa-card{white-space:nowrap !important;gap:6px !important;font-size:12px !important}
+
+.prose .price-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);
+  border-radius:12px;overflow:hidden;margin:14px 0 18px;font-size:14px}
+.prose .price-table th{text-align:right;font-size:12.5px;font-weight:700;color:var(--muted);
+  padding:10px 12px;background:var(--line-2);border-bottom:1px solid var(--line)}
+.prose .price-table td{padding:11px 12px;border-bottom:1px solid var(--line-2);vertical-align:top}
+.prose .price-table tr:last-child td{border-bottom:0}
+.prose .faq-item{border:1px solid var(--line);border-radius:12px;background:#fff;margin:10px 0;padding:0 14px}
+.prose .faq-item summary{cursor:pointer;font-weight:800;padding:12px 0;list-style:none}
+.prose .faq-item summary::-webkit-details-marker{display:none}
+.prose .faq-item summary::after{content:'+';float:left;font-weight:800;color:var(--gold)}
+.prose .faq-item[open] summary::after{content:'-'}
+.prose .faq-a{padding:0 0 12px;color:var(--muted);line-height:1.8}
+
+/* ===== (٢٩/١٢) صور صفحتين السيو ===== */
+.prose .seo-figs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 20px}
+.prose .seo-fig{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.prose .seo-fig img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#fff}
+.prose .seo-fig figcaption{font-size:12px;color:var(--muted);padding:6px 8px;text-align:center}
+
+/* (٢٩/١٢) × شريط الإضافة للسلة — إسلام طلب زر إغلاق واضح، والقرار يتفكر في الزيارة */
+.buybar .buybar-close{position:absolute;inset-inline-start:8px;top:-13px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy-2);font-size:19px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.14);z-index:4;cursor:pointer;padding:0}
+.buybar .buybar-close:hover{background:var(--line-2)}
+.buybar.is-closed{display:none!important}
+body.buybar-closed:has(.buybar){padding-bottom:0!important}
+body.buybar-closed:has(.buybar):has(.cartbar){padding-bottom:96px!important}
