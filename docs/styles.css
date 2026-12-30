@@ -689,7 +689,7 @@ html[dir="rtl"] .drawer{transform:translateX(100%)}
   .drawer-head h2{font-size:16px}
   .drawer-body{padding:10px 16px}
   .drawer-foot{padding:12px 16px calc(14px + env(safe-area-inset-bottom))}
-  body.has-cartbar{padding-bottom:104px}
+  body.has-cartbar{padding-bottom:220px}
   .cartbar{padding-bottom:calc(env(safe-area-inset-bottom) + 2px)}
   .cartbar-inner{padding:9px 14px;gap:10px}
   .cartbar-info{font-size:13px}
