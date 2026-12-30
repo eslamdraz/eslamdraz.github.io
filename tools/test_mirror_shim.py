@@ -43,8 +43,8 @@ def main():
         html = open(page, encoding='utf-8').read()
         if '/js/mirror-order.js' not in html:
             problems.append('الشيم مش متحقن في الصفحة')
-        if 'draz-mirror-bar' not in html:
-            problems.append('بانر النسخة الاحتياطية مش متحقن')
+        if 'draz-mirror-bar' in html:
+            problems.append('البانر المرئي رجع — إسلام طلب يشيله')
         after = open(app, encoding='utf-8').read()
         if after != MINIFIED:
             problems.append('app.js اتعدّل — رجعنا للطريقة القديمة (patch على ملف مبني)')
