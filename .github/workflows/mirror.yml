@@ -56,11 +56,20 @@ jobs:
         run: MIRROR_MIN_PAGES=1 python3 tools/test_mirror_shim.py
 
       # مزامنة مع إعادة محاولة + backoff (شبكة، 502 مؤقت، الخ)
+      # بوابة الطزاجة (٣٠/١٢): المزامنة ما تنجحش غير لما رقم البِلد المنسوخ
+      # في docs/index.html يساوي رقم البِلد اللي على الموقع الحي دلوقتي —
+      # عشان النسخة الاحتياطية ما تبقاش ورا الموقع بِنُسخ من غير ما حد يعرف.
       - name: Sync mirror from production
         run: |
           for i in 1 2 3; do
             echo "== محاولة $i =="
-            if python3 tools/mirror.py; then echo "SYNC OK"; exit 0; fi
+            if python3 tools/mirror.py; then
+              prod=$(curl -sS --max-time 20 "https://drazfortrade.com/?cb=$GITHUB_RUN_ID-$i" | grep -o 'name="draz-build" content="[^"]*"' | sed 's/.*content="//;s/"//')
+              mir=$(grep -o 'name="draz-build" content="[^"]*"' docs/index.html | sed 's/.*content="//;s/"//')
+              echo "production_build=$prod mirror_build=$mir"
+              if [ -n "$prod" ] && [ "$prod" = "$mir" ]; then echo "SYNC OK — $mir"; exit 0; fi
+              echo "النسخة مش على بِلد الموقع الحي — إعادة سحب"
+            fi
             sleep $((i * 20))
           done
           echo "SYNC FAILED بعد ٣ محاولات"
@@ -81,22 +90,31 @@ jobs:
           echo "push failed after retries"; exit 1
 
       # فحص بعد النشر: النشرة ما تتحسبش ناجحة غير لما النسخة المنشورة فعلًا
-      # فيها البانر والشيم وصفحة صنف بترد 200. (smoke test)
+      # فيها الشيم وصفحة صنف وملف الأسعار بترد 200، ومفيش بانر مرئي
+      # (إسلام طلب شيله ٣٠/١٢ — الاختبار القديم كان لسه بيطلبه فبقى يفشل كل مرة)،
+      # ورقم البِلد اللي على الحي = نفس اللي اتنسخ في المستودع.
       - name: Smoke test (live mirror)
         run: |
+          want=$(grep -o 'name="draz-build" content="[^"]*"' docs/index.html | sed 's/.*content="//;s/"//')
+          echo "البِلد المنسوخ في المستودع: $want"
           ok=0
           for i in $(seq 1 30); do
             sleep 10
             home=$(curl -s -o /tmp/home.html -w '%{http_code}' "https://eslamdraz.github.io/?cb=$i")
             shim=$(curl -s -o /dev/null -w '%{http_code}' "https://eslamdraz.github.io/js/mirror-order.js?cb=$i")
             pdp=$(curl -s -o /dev/null -w '%{http_code}' "https://eslamdraz.github.io/p/foil-tray-685/?cb=$i")
+            prices=$(curl -s -o /dev/null -w '%{http_code}' "https://eslamdraz.github.io/api/prices?cb=$i")
             banner=$(grep -c 'draz-mirror-bar' /tmp/home.html || true)
             tag=$(grep -c 'js/mirror-order.js' /tmp/home.html || true)
-            echo "محاولة $i: home=$home shim=$shim pdp=$pdp banner=$banner tag=$tag"
-            if [ "$home" = "200" ] && [ "$shim" = "200" ] && [ "$pdp" = "200" ] && [ "$banner" -ge 1 ] && [ "$tag" -ge 1 ]; then ok=1; break; fi
+            build=$(grep -o 'name="draz-build" content="[^"]*"' /tmp/home.html | sed 's/.*content="//;s/"//')
+            echo "محاولة $i: home=$home shim=$shim pdp=$pdp prices=$prices tag=$tag banner=$banner build=$build"
+            if [ "$home" = "200" ] && [ "$shim" = "200" ] && [ "$pdp" = "200" ] && [ "$prices" = "200" ] \
+               && [ "$tag" -ge 1 ] && [ "$banner" -eq 0 ] && [ -n "$want" ] && [ "$build" = "$want" ]; then
+              ok=1; break
+            fi
           done
-          if [ "$ok" != "1" ]; then echo "SMOKE FAILED — النسخة المنشورة ناقصة"; exit 1; fi
-          echo "SMOKE OK"
+          if [ "$ok" != "1" ]; then echo "SMOKE FAILED — النسخة المنشورة ناقصة أو قديمة"; exit 1; fi
+          echo "SMOKE OK — النسخة المنشورة على بِلد $want"
 
       # إنذار: فشلين ورا بعض = النسخة الاحتياطية بايظة. بيتبعت على تليجرام
       # لو الأسرار موجودة، وبيتكتب في summary دايمًا.
