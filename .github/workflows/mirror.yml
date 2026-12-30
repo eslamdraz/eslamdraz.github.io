@@ -1,8 +1,13 @@
 name: mirror
 on:
+  workflow_dispatch:
+    inputs:
+      send_test_alert:
+        description: 'ابعت رسالة اختبار تليجرام واحدة واخرج'
+        type: boolean
+        default: false
   schedule:
     - cron: '*/20 * * * *'
-  workflow_dispatch:
   repository_dispatch:
     types: [publish]
 concurrency:
@@ -16,6 +21,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # (٣٠/١٢) اختبار الإنذار: رسالة تليجرام حقيقية واحدة، وبعدها الجوب بيخلص.
+      # إسلام طلب إثبات إن السيكرتين شغالين فعلًا مش موجودين بس.
+      - name: Test Telegram alert
+        if: ${{ inputs.send_test_alert }}
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT" ]; then
+            echo "الأسرار مش موجودة — الإنذار مش هيوصل"; exit 1
+          fi
+          r=$(curl -s -o /tmp/tg.json -w '%{http_code}' -X POST \
+            "https://api.telegram.org/bot$TG_TOKEN/sendMessage" \
+            -d "chat_id=$TG_CHAT" \
+            --data-urlencode "text=✅ اختبار إنذار النسخة الاحتياطية — لو وصلتك الرسالة دي فالإنذار شغال. (٣٠/١٢)")
+          echo "HTTP $r"; cat /tmp/tg.json | head -c 300
+          python3 -c "import json;d=json.load(open('/tmp/tg.json'));print('sent ok:',d.get('ok'));exit(0 if d.get('ok') else 1)"
+
       # (٣٠/١٢) نسخ الـactions مثبّتة على SHA (مش tags) — ده الأسلوب المعتمد
       # عند الشركات الكبيرة: الـtag ممكن يتحرك، الـSHA لأ.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
