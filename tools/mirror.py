@@ -193,7 +193,12 @@ MIRROR_BANNER = """<div id="draz-mirror-bar" style="position:sticky;top:0;z-inde
 
 
 def patch_html_banner():
-    """بانر النسخة الاحتياطية + لينك طلب على واتساب في كل صفحة HTML."""
+    """حقن الشيم في كل صفحة HTML — من غير أي بانر مرئي (٣٠/١٢).
+
+    إسلام طلب شيل البانر: «بلاش كتابة دي تظهر على موقع». البانر اتشال بالكامل،
+    والشيم بس هو اللي بيتحقن. كون دي نسخة احتياطية بيتوضّح في README وفي
+    robots/noindex — مش بكلام مرئي للزائر.
+    """
     n = 0
     for dp, _dns, fs in os.walk(OUT):
         for f in fs:
@@ -205,7 +210,7 @@ def patch_html_banner():
             except Exception:
                 continue
             if 'draz-mirror-bar' in s:
-                continue
+                s = s.replace(MIRROR_BANNER, '')
             i = s.lower().find('<body')
             if i < 0:
                 continue
@@ -213,7 +218,9 @@ def patch_html_banner():
             if j < 0:
                 continue
             tag = '<script src="/js/mirror-order.js"></script>'
-            head = MIRROR_BANNER + (tag if tag not in s else '')
+            if tag in s:
+                continue
+            head = tag
             s = s[:j + 1] + head + s[j + 1:]
             open(p, 'w', encoding='utf-8').write(s)
             n += 1
