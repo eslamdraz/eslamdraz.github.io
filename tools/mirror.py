@@ -212,44 +212,66 @@ def patch_html_banner():
             j = s.find('>', i)
             if j < 0:
                 continue
-            s = s[:j + 1] + MIRROR_BANNER + s[j + 1:]
+            tag = '<script src="/js/mirror-order.js"></script>'
+            head = MIRROR_BANNER + (tag if tag not in s else '')
+            s = s[:j + 1] + head + s[j + 1:]
             open(p, 'w', encoding='utf-8').write(s)
             n += 1
+    # (٣٠/١٢) بوابة: لو الشيم مش متحقن في أغلب الصفحات، النسخة مش صالحة للنشر
+    if n and n < 10:
+        raise SystemExit('الشيم اتحقن في %d صفحة بس — السحب ناقص' % n)
     return n
 
 
 def patch_app_js():
-    """زر الإرسال يروح واتساب بدل /api/order (مفيش سيرفر في النسخة دي)."""
-    p = os.path.join(OUT, 'js', 'app.js')
-    if not os.path.exists(p):
-        raise SystemExit('app.js مش موجود في النسخة — السحب ناقص')
-    s = open(p, encoding='utf-8').read()
-    if '__DRAZ_MIRROR' in s:
-        return 'already'
-    m1 = "const ORDER_API = '/api/order';"
-    m2 = "  function orderTry(body, ms) {\n    const ctrl = new AbortController();"
-    m3 = "        showErr((res.body && res.body.error) || 'مقدرناش نسجل الطلب. جرب تاني أو ابعت على واتساب.');"
-    m4 = "      if (!tsTok) { progress('بنأكد إنك مش روبوت…'); tsTok = await tsWait(6000); }"
-    for m in (m1, m2, m3, m4):
-        if m not in s:
-            raise SystemExit('كود الطلب اتغيّر — مراجعة يدوية مطلوبة قبل النشر')
-    s = s.replace(m1, "/* MIRROR: النسخة الاحتياطية — مفيش سيرفر، الطلب بيروح واتساب على طول */\n  window.__DRAZ_MIRROR = true;\n  " + m1, 1)
-    s = s.replace(m2, "  function orderTry(body, ms) {\n    /* MIRROR: مفيش API هنا — فشل فوري عشان الصفحة تحوّل واتساب */\n    if (window.__DRAZ_MIRROR) return Promise.resolve({ status: 400, body: { ok: false, error: 'mirror' } });\n    const ctrl = new AbortController();", 1)
-    s = s.replace(m3, """        if (window.__DRAZ_MIRROR) {
-          /* MIRROR: العميل بيكمل الطلب على واتساب بنفس ملخص السلة */
-          try {
-            const w = waMsg(cart, meta);
-            showErr('النسخة الاحتياطية شغالة — بنحوّلك على واتساب عشان تبعت طلبك.');
-            location.href = w;
-          } catch (e) { showErr('ابعت طلبك على واتساب: 01044880824'); }
-          return;
-        }
-        showErr((res.body && res.body.error) || 'مقدرناش نسجل الطلب. جرب تاني أو ابعت على واتساب.');""", 1)
-    # في النسخة الاحتياطية مفيش Turnstile — منستناش ٦ ثواني على توكن مش جاي
-    s = s.replace(m4, "      if (!tsTok && !window.__DRAZ_MIRROR) { progress('بنأكد إنك مش روبوت…'); tsTok = await tsWait(6000); }", 1)
-    open(p, 'w', encoding='utf-8').write(s)
-    return 'patched'
+    """(٣٠/١٢) بدل تعديل كود app.js بالحرف — شيم مستقل بيوقف /api/order.
 
+    السبب الجذري لفشل المرآة من ٢٩/١٢: الدالة القديمة كانت بتدوّر على نصوص
+    حرفية جوّه app.js ("const ORDER_API = '/api/order';" وغيرها). app.js
+    بيتصغّر ويتغيّر مع أي نشرة، فالنص الحرفي اختفى والسكربت كان بيخرج بـ
+    «كود الطلب اتغيّر» كل ٢٠ دقيقة — النسخة الاحتياطية بايظة من غير ما حد يعرف.
+
+    الطريقة الجديدة (نفس أسلوب الشركات الكبيرة: adapter/feature-flag بدل
+    patch على كود مبني): ملف JS صغير بيتحمّل قبل app.js وبيعترض fetch على
+    /api/order ويرجّع فشل واضح + يفتح واتساب. مش بيعتمد على أي اسم متغيّر
+    أو نص جوّه app.js، فمش بيقع لما الكود يتغيّر.
+    """
+    js = OUT + '/js'
+    os.makedirs(js, exist_ok=True)
+    shim = r"""/* النسخة الاحتياطية — مفيش سيرفر هنا. الطلب بيروح واتساب.
+   مولّد آليًا من tools/mirror.py — متعدّلوش باليد. */
+(function () {
+  if (window.__DRAZ_MIRROR_SHIM) return;
+  window.__DRAZ_MIRROR_SHIM = 1;
+  window.__DRAZ_MIRROR = true;
+  var WA = 'https://wa.me/201044880824';
+  var of = window.fetch;
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (url.indexOf('/api/order') === -1) return of.apply(this, arguments);
+    var text = 'السلام عليكم، عايز أطلب من دراز للتجارة (النسخة الاحتياطية).';
+    try {
+      var b = init && init.body ? JSON.parse(init.body) : null;
+      var lines = [];
+      if (b && b.items && b.items.length) {
+        for (var k = 0; k < b.items.length; k++) {
+          var it = b.items[k] || {};
+          lines.push('• ' + (it.name || it.n || '') + ' — ' + (it.qty || it.q || 1));
+        }
+      }
+      if (b && (b.total || b.sum)) lines.push('الإجمالي: ' + (b.total || b.sum));
+      if (lines.length) text = 'السلام عليكم، عايز أطلب:\n' + lines.join('\n');
+    } catch (e) {}
+    try { window.open(WA + '?text=' + encodeURIComponent(text), '_blank'); } catch (e) {}
+    return Promise.resolve(new Response(JSON.stringify({
+      ok: false,
+      error: 'دي النسخة الاحتياطية — طلبك اتفتح على واتساب.'
+    }), { status: 400, headers: { 'content-type': 'application/json' } }));
+  };
+})();
+"""
+    open(js + '/mirror-order.js', 'w', encoding='utf-8').write(shim)
+    return 'shim'
 
 def canonicalize_assets():
     """الأصول بقت بأسماء مبصومة (app.<hash>.js و styles.<hash>.css).
@@ -333,6 +355,8 @@ def main():
         problems.append('صفحات %s < %s' % (stats['pages'], MIN_PAGES))
     if n_items < MIN_PRICE_ITEMS:
         problems.append('أصناف الأسعار %s < %s' % (n_items, MIN_PRICE_ITEMS))
+    if not os.path.exists(os.path.join(OUT, 'js', 'mirror-order.js')):
+        problems.append('ناقص: js/mirror-order.js (شيم الطلب)')
     for must in ('index.html', 'js/app.js', 'styles.css', 'products/index.html'):
         if not os.path.exists(os.path.join(OUT, must)):
             problems.append('ناقص: ' + must)
