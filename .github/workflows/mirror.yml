@@ -25,6 +25,13 @@ jobs:
         with:
           python-version: '3.11'
 
+      # (٣٠/١٢) حارسان قبل أي مزامنة: قاعدة «ممنوع patch على ملف مبني»
+      # واختبار انحدار للشيم. لو رجعنا للطريقة القديمة، التشغيل بيفشل هنا.
+      - name: Built-patch guard
+        run: python3 tools/built_patch_guard.py --tree .
+      - name: Mirror shim regression test
+        run: MIRROR_MIN_PAGES=1 python3 tools/test_mirror_shim.py
+
       # مزامنة مع إعادة محاولة + backoff (شبكة، 502 مؤقت، الخ)
       - name: Sync mirror from production
         run: |
