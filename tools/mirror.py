@@ -218,7 +218,7 @@ def patch_html_banner():
             open(p, 'w', encoding='utf-8').write(s)
             n += 1
     # (٣٠/١٢) بوابة: لو الشيم مش متحقن في أغلب الصفحات، النسخة مش صالحة للنشر
-    if n and n < 10:
+    if n and n < int(os.environ.get('MIRROR_MIN_PAGES', '10')):
         raise SystemExit('الشيم اتحقن في %d صفحة بس — السحب ناقص' % n)
     return n
 
