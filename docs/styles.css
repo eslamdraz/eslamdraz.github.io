@@ -1396,6 +1396,9 @@ h1,h2,h3{scroll-margin-top:calc(var(--header-h) + 68px)}
 .continue-in{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#F1F6FF;border:1px solid #D5E2F7;border-radius:14px;padding:10px 14px;flex-wrap:wrap}
 .continue-txt{font-size:13.5px;color:#182040;line-height:1.6}
 .continue-go{background:#182040;color:#fff;text-decoration:none;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+/* (٣١/١٢) زرار إغلاق «كمّل من حيث ما وقفت» — هدف لمس ٤٤px */
+.continue-x{flex:0 0 auto;border:0;background:transparent;color:#6b6b6b;font-size:16px;line-height:1;width:24px;height:24px;padding:0;position:relative;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.continue-x::after{content:"";position:absolute;inset:-10px}  /* هدف لمس ٤٤px من غير ما يزوّد ارتفاع الشريط */
 
 /* صفحات الأقسام التسويقية (٢٢/١٢): قائمة «شوف كمان» — أهداف لمس ٤٤px */
 .also-links{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:14px 0 0;padding:0}
