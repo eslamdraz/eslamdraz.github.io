@@ -68,20 +68,28 @@
         s.onerror = () => { net.ga = 'blocked-or-failed'; selfcheck(); };
         document.head.appendChild(s);
       }
-      if (hasFB) {
-        const t = document.createElement('script');
-        t.async = true;
-        t.src = 'https://connect.facebook.net/en_US/fbevents.js';
-        t.onload = () => {
-          net.fb = 'loaded';
-          /* (٢٦/١٢) الـPageView بقى في الطابور الرسمي بعد init — مفيش إرسال هنا،
-             عشان ما يتبعتش مرتين ولأن الإرسال من onload كان بيطلع بلا طلب tr. */
-          selfcheck();
-        };
-        t.onerror = () => { net.fb = 'blocked-or-failed'; selfcheck(); };
-        document.head.appendChild(t);
-      }
+      loadFB();
     } catch (e) { /* التحليلات ما تكسرش الصفحة */ }
+  }
+  /* (٣١/١٢) بيكسل ميتا لوحده بيتحمّل بدري — PageView لازم يتبعت مع الزيارة نفسها،
+     مش مع أول تفاعل. جوجل (gtag) بيفضل مؤجّل لحد أول تفاعل زي ما هو. */
+  let fbLoaded = false;
+  function loadFB() {
+    if (fbLoaded || !hasFB) return;
+    fbLoaded = true;
+    try {
+      const t = document.createElement('script');
+      t.async = true;
+      t.src = 'https://connect.facebook.net/en_US/fbevents.js';
+      t.onload = () => {
+        net.fb = 'loaded';
+        /* الـPageView سايبه في الطابور الرسمي (اتنادى بعد init فوق) — الإرسال هنا
+           كان بيطلع بلا طلب tr وبعت PageView مرتين في تجارب ٢٦/١٢. */
+        selfcheck();
+      };
+      t.onerror = () => { net.fb = 'blocked-or-failed'; selfcheck(); };
+      document.head.appendChild(t);
+    } catch (e) { /* ما تكسرش الصفحة */ }
   }
   const TRIGGERS = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove'];
   function onFirst() {
@@ -99,6 +107,11 @@
   if (document.readyState === 'complete') idleLoad();
   else window.addEventListener('load', idleLoad, { once: true });
   setTimeout(loadTags, LOAD_AFTER_MS);
+  /* البيكسل: أول وقت فاضي بعد ما الصفحة تتوفر — قبل أي تفاعل */
+  if (hasFB) {
+    if ('requestIdleCallback' in window) requestIdleCallback(loadFB, { timeout: 2000 });
+    else setTimeout(loadFB, 1200);
+  }
 
   /* ---------- فحص ذاتي: على الستيجننج بس ----------
      بيكتب حالة التتبع في عنصر مخفي عشان نقدر نتأكد من غير ما نفتح الكونسول. */
@@ -143,8 +156,11 @@
         const MONEY = { AddToCart: 1, InitiateCheckout: 1, Purchase: 1 };
         const p = {};
         if (MONEY[fbName]) {
+          /* (٣١/١٢) العملة نص ثابت "EGP" بالحرف، والقيمة رقم عشري موجب — أي نص
+             منسّق ("1,150 جنيه") كان بيطلع NaN وميتا بترفضه. */
           p.currency = 'EGP';
-          if (params.value != null) p.value = Number(params.value);
+          const v = Number(String(params.value == null ? '' : params.value).replace(/[^0-9.\-]/g, ''));
+          if (Number.isFinite(v) && v > 0) p.value = Math.round(v * 100) / 100;
         }
         if (params.item_id) p.content_ids = [String(params.item_id)];
         if (params.item_name) p.content_name = params.item_name;
