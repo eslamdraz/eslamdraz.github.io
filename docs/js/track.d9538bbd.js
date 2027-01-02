@@ -244,7 +244,7 @@
   /* ---------- اطلب نفس الأوردر تانى ----------
      بنجهّز السلة من /api بس: الأسماء من order-status، والسعر الحالي من /api/prices.
      مفيش قراءة HTML لصفحات المنتجات (كانت بتفشل بسبب تحويل الدومين). */
-  var CART_KEY = 'draz_cart_v2';
+  var CART_KEY = 'draz_cart_v3';
   function saveCart(lines) {
     var raw = JSON.stringify(lines);
     try { sessionStorage.setItem(CART_KEY, raw); } catch (e) {}
